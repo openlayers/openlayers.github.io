@@ -194,7 +194,8 @@
 geometries. For a <a href="module-ol_geom_LineString-LineString.html"><code>LineString</code></a>, <a href="module-ol_geom_MultiLineString-MultiLineString.html"><code>MultiLineString</code></a>,
 <a href="module-ol_geom_Polygon-Polygon.html"><code>Polygon</code></a> or <a href="module-ol_geom_MultiPolygon-MultiPolygon.html"><code>MultiPolygon</code></a> geometry, set <code>placement</code>
 to <code>'line'</code> to draw the symbolizer along the path (only the exterior ring for polygons), repeated at the <code>repeat</code>
-interval when set, and rotated according to <code>rotateWithView</code>. A single symbolizer at the geometry's own midpoint,
+interval when set, and rotated according to <code>rotateWithView</code>, with the style's own <code>rotation</code> added to the
+direction of the line. A single symbolizer at the geometry's own midpoint,
 using only the style's own fixed <code>rotation</code>, can be obtained with <code>placement: 'line'</code>, no <code>repeat</code>, and
 <code>rotateWithView: false</code>.</p>
     </div>
@@ -310,8 +311,8 @@ using only the style's own fixed <code>rotation</code>, can be obtained with <co
 
             <td class="description last">
                 <p>If the image should get rotated with the view. When <code>placement</code> is set to
-<code>'line'</code>, this also controls whether the symbolizer follows the local direction of the line (<code>true</code>) or keeps
-its own fixed <code>rotation</code> (<code>false</code>).</p>
+<code>'line'</code>, this also controls whether the symbolizer follows the local direction of the line, rotated further by
+its own <code>rotation</code> (<code>true</code>), or keeps its own fixed <code>rotation</code> (<code>false</code>).</p>
                 
             </td>
         </tr>

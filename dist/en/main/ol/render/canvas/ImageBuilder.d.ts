@@ -91,8 +91,8 @@ declare class CanvasImageBuilder extends CanvasBuilder {
     /**
      * Compute evenly-spaced anchors (or a single anchor when `repeat_` is not set) along
      * a sub-line, and draw one image per anchor. When `rotateWithView_` is `true` (the
-     * default), each image is rotated to follow its own interval's start/end tangent;
-     * otherwise every image just keeps the image style's own fixed rotation.
+     * default), each image is rotated to follow its own interval's start/end tangent, plus
+     * the image style's own rotation; otherwise every image just keeps that fixed rotation.
      * @param {Array<number>} flatCoordinates Flat coordinates.
      * @param {number} offset Offset.
      * @param {number} end End.
