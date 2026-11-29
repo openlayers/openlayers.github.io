@@ -45158,11 +45158,18 @@ function writeVec2(node, vec2) {
 var SHIFT_LEFT_32 = 65536 * 65536;
 1 / SHIFT_LEFT_32;
 var TEXT_DECODER_MIN_LENGTH = 12;
-var utf8TextDecoder = typeof TextDecoder === "undefined" ? null : new TextDecoder("utf-8");
+var TEXT_DECODER_MIN_LENGTH_NON_ASCII = 32;
+var utf8TextDecoder = new TextDecoder();
 var PBF_VARINT = 0;
 var PBF_FIXED64 = 1;
 var PBF_BYTES = 2;
 var PBF_FIXED32 = 5;
+/**
+* The type of objects accepted by write functions in generated code: any subset of fields, recursively.
+* @template T
+* @typedef {T extends Uint8Array ? T : T extends (infer U)[] ? DeepPartial<U>[] :
+*     T extends object ? {[K in keyof T]?: DeepPartial<T[K]>} : T} DeepPartial
+*/
 var PbfReader = class {
 	/**
 	* @param {Uint8Array | ArrayBuffer} buf
@@ -45256,7 +45263,7 @@ var PbfReader = class {
 		const end = this.readVarint() + this.pos;
 		const pos = this.pos;
 		this.pos = end;
-		if (end - pos >= TEXT_DECODER_MIN_LENGTH && utf8TextDecoder) return utf8TextDecoder.decode(this.buf.subarray(pos, end));
+		if (end - pos >= (this.buf[pos] < 128 ? TEXT_DECODER_MIN_LENGTH : TEXT_DECODER_MIN_LENGTH_NON_ASCII)) return utf8TextDecoder.decode(this.buf.subarray(pos, end));
 		return readUtf8(this.buf, pos, end);
 	}
 	readBytes() {
@@ -45270,7 +45277,26 @@ var PbfReader = class {
 	*/
 	readPackedVarint(arr = [], isSigned) {
 		const end = this.readPackedEnd();
-		while (this.pos < end) arr.push(this.readVarint(isSigned));
+		const buf = this.buf;
+		let pos = this.pos;
+		while (pos < end) {
+			const b0 = buf[pos];
+			if (b0 < 128) {
+				arr.push(b0);
+				pos++;
+				continue;
+			}
+			const b1 = buf[pos + 1];
+			if (b1 < 128) {
+				arr.push(b0 & 127 | b1 << 7);
+				pos += 2;
+				continue;
+			}
+			this.pos = pos;
+			arr.push(this.readVarint(isSigned));
+			pos = this.pos;
+		}
+		this.pos = pos;
 		return arr;
 	}
 	/** @param {number[]} [arr] */
@@ -45383,53 +45409,25 @@ function toNum(low, high, isSigned) {
 	return isSigned ? high * 4294967296 + (low >>> 0) : (high >>> 0) * 4294967296 + (low >>> 0);
 }
 /**
+* Decodes valid 1–3 byte UTF-8 sequences, handing anything else (invalid bytes, 4-byte chars) to TextDecoder.
 * @param {Uint8Array} buf
 * @param {number} pos
 * @param {number} end
 */
 function readUtf8(buf, pos, end) {
 	let str = "";
-	let i = pos;
-	while (i < end) {
-		const b0 = buf[i];
-		let c = null;
-		let bytesPerSequence = b0 > 239 ? 4 : b0 > 223 ? 3 : b0 > 191 ? 2 : 1;
-		if (i + bytesPerSequence > end) break;
-		let b1, b2, b3;
-		if (bytesPerSequence === 1) {
-			if (b0 < 128) c = b0;
-		} else if (bytesPerSequence === 2) {
-			b1 = buf[i + 1];
-			if ((b1 & 192) === 128) {
-				c = (b0 & 31) << 6 | b1 & 63;
-				if (c <= 127) c = null;
-			}
-		} else if (bytesPerSequence === 3) {
-			b1 = buf[i + 1];
-			b2 = buf[i + 2];
-			if ((b1 & 192) === 128 && (b2 & 192) === 128) {
-				c = (b0 & 15) << 12 | (b1 & 63) << 6 | b2 & 63;
-				if (c <= 2047 || c >= 55296 && c <= 57343) c = null;
-			}
-		} else if (bytesPerSequence === 4) {
-			b1 = buf[i + 1];
-			b2 = buf[i + 2];
-			b3 = buf[i + 3];
-			if ((b1 & 192) === 128 && (b2 & 192) === 128 && (b3 & 192) === 128) {
-				c = (b0 & 15) << 18 | (b1 & 63) << 12 | (b2 & 63) << 6 | b3 & 63;
-				if (c <= 65535 || c >= 1114112) c = null;
-			}
-		}
-		if (c === null) {
-			c = 65533;
-			bytesPerSequence = 1;
-		} else if (c > 65535) {
-			c -= 65536;
-			str += String.fromCharCode(c >>> 10 & 1023 | 55296);
-			c = 56320 | c & 1023;
+	for (let i = pos; i < end; i++) {
+		let c = buf[i];
+		if (c > 127) {
+			const b1 = buf[i + 1] ^ 128;
+			const b2 = buf[i + 2] ^ 128;
+			if (c >= 194 && c < 224 && b1 < 64 && i + 1 < end) {
+				c = (c & 31) << 6 | b1;
+				i++;
+			} else if ((c & 240) === 224 && b1 < 64 && b2 < 64 && i + 2 < end && (c = (c & 15) << 12 | b1 << 6 | b2) >= 2048 && (c < 55296 || c > 57343)) i += 2;
+			else return utf8TextDecoder.decode(buf.subarray(pos, end));
 		}
 		str += String.fromCharCode(c);
-		i += bytesPerSequence;
 	}
 	return str;
 }
@@ -129590,6 +129588,50 @@ async function handleResponse(response) {
 	throw new Error(`Unexpected response status ${response.status} ${response.statusText}`);
 }
 /**
+* Read a 200 response to a range request without buffering the whole file.
+*
+* A 200 is either the whole file, from a server that ignored `Range`, or the
+* exact bytes, from a custom `fetch`. Reading stops just past the requested
+* length, so the first case throws and the second returns the bytes.
+*/
+async function readRangeFrom200(response, range) {
+	let limit = "suffixLength" in range ? range.suffixLength : range.length;
+	let declared = parseContentLength(response.headers.get("Content-Length"));
+	if (declared !== void 0 && declared > limit) {
+		await response.body?.cancel();
+		throw ignoredRangeError(response);
+	}
+	if (!response.body) return /* @__PURE__ */ new Uint8Array(0);
+	let reader = response.body.getReader();
+	let chunks = [];
+	let total = 0;
+	while (true) {
+		let result = await reader.read();
+		if (result.done) break;
+		total += result.value.length;
+		if (total > limit) {
+			await reader.cancel();
+			throw ignoredRangeError(response);
+		}
+		chunks.push(result.value);
+	}
+	let bytes = new Uint8Array(total);
+	let offset = 0;
+	for (let chunk of chunks) {
+		bytes.set(chunk, offset);
+		offset += chunk.length;
+	}
+	return bytes;
+}
+function ignoredRangeError(response) {
+	return /* @__PURE__ */ new Error(`Server ignored the Range header for ${response.url} and sent the whole file. Range reads need a server that answers with 206 Partial Content.`);
+}
+function parseContentLength(value) {
+	if (value === null || !/^\d+$/.test(value.trim())) return;
+	let length = Number(value);
+	return length > 0 ? length : void 0;
+}
+/**
 * Readonly store backed by the
 * [Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API).
 *
@@ -129604,6 +129646,10 @@ async function handleResponse(response) {
 * | **404** | Missing key — returns `undefined` |
 * | **200 / 206** | Success — body is read as `Uint8Array` |
 * | **Any other** | Throws an error |
+*
+* Range reads (`getRange`) need a server that answers with 206 Partial
+* Content. If a range request gets a 200 with more bytes than requested, the
+* server ignored `Range` and the read throws before downloading the file.
 *
 * If you need to remap status codes (e.g., S3 returns 403 for missing keys
 * on private buckets), provide a custom `fetch` implementation.
@@ -129662,36 +129708,38 @@ var FetchStore = class {
 			let request = this.#buildRequest(url, rangeInit);
 			response = await this.#fetch(request);
 		}
+		if (response.status === 200) return readRangeFrom200(response, range);
 		return handleResponse(response);
 	}
 	async #fetchSuffix(url, suffixLength, options) {
-		if (this.#useSuffixRequest) {
-			let init = {
+		if (!this.#useSuffixRequest) {
+			let headRequest = this.#buildRequest(url, {
 				...options,
-				headers: {
-					...options.headers,
-					Range: `bytes=-${suffixLength}`
-				}
-			};
-			return this.#fetch(this.#buildRequest(url, init));
+				method: "HEAD"
+			});
+			let response = await this.#fetch(headRequest);
+			if (!response.ok) return response;
+			let length = parseContentLength(response.headers.get("Content-Length"));
+			if (length !== void 0) {
+				let offset = Math.max(0, length - suffixLength);
+				let rangeInit = {
+					...options,
+					headers: {
+						...options.headers,
+						Range: `bytes=${offset}-${length - 1}`
+					}
+				};
+				return this.#fetch(this.#buildRequest(url, rangeInit));
+			}
 		}
-		let headRequest = this.#buildRequest(url, {
-			...options,
-			method: "HEAD"
-		});
-		let response = await this.#fetch(headRequest);
-		if (!response.ok) return response;
-		let contentLength = response.headers.get("Content-Length");
-		let length = Number(contentLength);
-		let offset = length - suffixLength;
-		let rangeInit = {
+		let init = {
 			...options,
 			headers: {
 				...options.headers,
-				Range: `bytes=${offset}-${length - 1}`
+				Range: `bytes=-${suffixLength}`
 			}
 		};
-		return this.#fetch(this.#buildRequest(url, rangeInit));
+		return this.#fetch(this.#buildRequest(url, init));
 	}
 };
 //#endregion
@@ -131117,13 +131165,17 @@ function createShardedChunkGetter(location, shardShape, encodeShardKey, sharding
 		fillValue: null
 	});
 	let rawIndexSize = 16 * indexShape.reduce((a, b) => a * b, 1);
+	let indexLocation = shardingConfig.index_location ?? "end";
 	let cache = {};
 	return async (chunkCoord, options) => {
 		let shardCoord = chunkCoord.map((d, i) => Math.floor(d / indexShape[i]));
 		let shardPath = location.resolve(encodeShardKey(shardCoord)).path;
 		if (!(shardPath in cache)) cache[shardPath] = (async () => {
-			let suffixLength = await indexCodec.computeEncodedSize(rawIndexSize);
-			let bytes = await getRange(shardPath, { suffixLength }, options);
+			let indexLength = await indexCodec.computeEncodedSize(rawIndexSize);
+			let bytes = await getRange(shardPath, indexLocation === "start" ? {
+				offset: 0,
+				length: indexLength
+			} : { suffixLength: indexLength }, options);
 			return bytes ? await indexCodec.decode(bytes) : null;
 		})().catch((err) => {
 			delete cache[shardPath];
