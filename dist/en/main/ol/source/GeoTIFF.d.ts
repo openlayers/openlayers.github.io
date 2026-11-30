@@ -179,7 +179,7 @@ export type Options = {
      */
     transition?: number | undefined;
     /**
-     * Render tiles beyond the tile grid extent.
+     * Render tiles beyond the antimeridian.
      */
     wrapX?: boolean | undefined;
     /**
@@ -227,7 +227,7 @@ export type Options = {
  * Uses the pre-configured projection lookup function, which can be customized with {@link module:ol/proj/proj4.setProjectionCodeLookup}.
  * @property {number} [transition=250] Duration of the opacity transition for rendering.
  * To disable the opacity transition, pass `transition: 0`.
- * @property {boolean} [wrapX=false] Render tiles beyond the tile grid extent.
+ * @property {boolean} [wrapX=false] Render tiles beyond the antimeridian.
  * @property {boolean} [interpolate=true] Use interpolated values when resampling.  By default,
  * the linear interpolation is used to resample the data.  If false, nearest neighbor is used.
  */

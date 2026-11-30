@@ -59757,7 +59757,7 @@ function getMaxForDataType$1(array) {
 * Uses the pre-configured projection lookup function, which can be customized with {@link module:ol/proj/proj4.setProjectionCodeLookup}.
 * @property {number} [transition=250] Duration of the opacity transition for rendering.
 * To disable the opacity transition, pass `transition: 0`.
-* @property {boolean} [wrapX=false] Render tiles beyond the tile grid extent.
+* @property {boolean} [wrapX=false] Render tiles beyond the antimeridian.
 * @property {boolean} [interpolate=true] Use interpolated values when resampling.  By default,
 * the linear interpolation is used to resample the data.  If false, nearest neighbor is used.
 */
@@ -132399,7 +132399,7 @@ var GeoZarr_exports = /* @__PURE__ */ __exportAll({ default: () => GeoZarr });
 * If not provided, the GeoZarr metadata will be read for projection information.
 * @property {number} [transition=250] Duration of the opacity transition for rendering.
 * To disable the opacity transition, pass `transition: 0`.
-* @property {boolean} [wrapX=false] Render tiles beyond the tile grid extent.
+* @property {boolean} [wrapX=false] Render tiles beyond the antimeridian.
 * @property {ResampleMethod} [resample='linear'] Resampling method if bands are not available for all multi-scale levels.
 * @property {Object<string, number|string|Array<number|string>>} [dimensions] How to slice
 * each non-spatial dimension of the band arrays, keyed by dimension name (e.g. `{time: 0}` for
