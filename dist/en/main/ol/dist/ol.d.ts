@@ -974,6 +974,7 @@ declare namespace ol {
         export { _ol_tilegrid$createXYZ as createXYZ };
         export { _ol_tilegrid$extentFromProjection as extentFromProjection };
         export { _ol_tilegrid$getForProjection as getForProjection };
+        export { _ol_tilegrid$isWorldAligned as isWorldAligned };
         export { _ol_tilegrid$wrapX as wrapX };
     }
     export namespace tileurlfunction {
@@ -1844,6 +1845,7 @@ import { createForProjection as _ol_tilegrid$createForProjection } from '../../o
 import { createXYZ as _ol_tilegrid$createXYZ } from '../../ol/tilegrid.js';
 import { extentFromProjection as _ol_tilegrid$extentFromProjection } from '../../ol/tilegrid.js';
 import { getForProjection as _ol_tilegrid$getForProjection } from '../../ol/tilegrid.js';
+import { isWorldAligned as _ol_tilegrid$isWorldAligned } from '../../ol/tilegrid.js';
 import { wrapX as _ol_tilegrid$wrapX } from '../../ol/tilegrid.js';
 import { createFromTemplate as _ol_tileurlfunction$createFromTemplate } from '../../ol/tileurlfunction.js';
 import { createFromTemplates as _ol_tileurlfunction$createFromTemplates } from '../../ol/tileurlfunction.js';

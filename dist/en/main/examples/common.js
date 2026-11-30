@@ -26965,6 +26965,19 @@ function getForProjection(projection) {
 	return tileGrid;
 }
 /**
+* Whether the world width is a whole number of tiles at the given zoom level,
+* so that tiles can be wrapped to other worlds by their tile coordinates.
+* @param {TileGrid} tileGrid Tile grid.
+* @param {number} z Zoom level.
+* @param {import("./proj/Projection.js").default} projection Projection.
+* @return {boolean} The tile grid is aligned with the world.
+*/
+function isWorldAligned(tileGrid, z, projection) {
+	const tileWidth = toSize(tileGrid.getTileSize(z))[0] * tileGrid.getResolution(z);
+	const tiles = getWidth(extentFromProjection(projection)) / tileWidth;
+	return Math.abs(tiles - Math.round(tiles)) < 1e-6;
+}
+/**
 * @param {TileGrid} tileGrid Tile grid.
 * @param {import("./tilecoord.js").TileCoord} tileCoord Tile coordinate.
 * @param {import("./proj/Projection.js").default} projection Projection.
@@ -39979,7 +39992,16 @@ var DataTileSource = class extends TileSource {
 			crossOrigin: this.crossOrigin_,
 			referrerPolicy: this.referrerPolicy_
 		};
-		const tileCoord = this.getTileCoordForTileUrlFunction([
+		const tileGrid = this.getTileGrid();
+		const tileCoord = tileGrid?.getExtent() && withinExtentAndZ([
+			z,
+			x,
+			y
+		], tileGrid) ? [
+			z,
+			x,
+			y
+		] : this.getTileCoordForTileUrlFunction([
 			z,
 			x,
 			y
@@ -52113,9 +52135,10 @@ var WebGLBaseTileLayerRenderer = class extends WebGLLayerRenderer {
 	* @param {import("../../extent.js").Extent} extent Render extent.
 	* @param {Object<string, number>} alphaLookup Alpha lookup.
 	* @param {import("../../tilegrid/TileGrid.js").default} tileGrid Tile grid.
+	* @param {number} [offset] Horizontal offset of the rendered copy of the tile grid.
 	* @private
 	*/
-	drawTile_(frameState, tileRepresentation, tileZ, gutter, extent, alphaLookup, tileGrid) {
+	drawTile_(frameState, tileRepresentation, tileZ, gutter, extent, alphaLookup, tileGrid, offset = 0) {
 		if (!tileRepresentation.ready) return;
 		const tileCoord = tileRepresentation.tile.tileCoord;
 		const tileCoordKey = getKey(tileCoord);
@@ -52127,7 +52150,7 @@ var WebGLBaseTileLayerRenderer = class extends WebGLLayerRenderer {
 		const depth = alpha < 1 ? -1 : depthForZ(tileZ);
 		if (alpha < 1) frameState.animate = true;
 		const viewState = frameState.viewState;
-		const centerX = viewState.center[0];
+		const centerX = viewState.center[0] - offset;
 		const centerY = viewState.center[1];
 		const tileWidthWithGutter = tileSize[0] + 2 * gutter;
 		const tileHeightWithGutter = tileSize[1] + 2 * gutter;
@@ -52173,13 +52196,14 @@ var WebGLBaseTileLayerRenderer = class extends WebGLLayerRenderer {
 		if (frameState.nextExtent) {
 			const targetZ = tileGrid.getZForResolution(viewState.nextResolution, tileSource.zDirection);
 			const nextExtent = getRenderExtent(frameState, frameState.nextExtent);
-			this.enqueueTiles(frameState, nextExtent, targetZ, tileRepresentationLookup, preload);
+			for (const copy of this.getCopies_(frameState, nextExtent, targetZ)) this.enqueueTiles(frameState, copy.extent, targetZ, tileRepresentationLookup, preload);
 		}
-		this.enqueueTiles(frameState, extent, z, tileRepresentationLookup, 0);
+		const copies = this.getCopies_(frameState, extent, z);
+		for (const copy of copies) this.enqueueTiles(frameState, copy.extent, z, tileRepresentationLookup, 0);
 		if (preload > 0) setTimeout(() => {
 			/** Skip the deferred preload if the layer was disposed before the timeout ran, to avoid a runtime error */
 			if (!this.getLayer()) return;
-			this.enqueueTiles(frameState, extent, z - 1, tileRepresentationLookup, preload - 1);
+			for (const copy of copies) this.enqueueTiles(frameState, copy.extent, z - 1, tileRepresentationLookup, preload - 1);
 		}, 0);
 		/**
 		* A lookup of alpha values for tiles at the target rendering resolution
@@ -52226,7 +52250,12 @@ var WebGLBaseTileLayerRenderer = class extends WebGLLayerRenderer {
 				const tileCoord = tileRepresentation.tile.tileCoord;
 				if (getKey(tileCoord) in alphaLookup) continue;
 				const tileExtent = tileGrid.getTileCoordExtent(tileCoord);
-				this.renderTileMask(tileRepresentation, tileZ, tileExtent, depthForZ(tileZ));
+				for (const copy of copies) this.renderTileMask(tileRepresentation, tileZ, [
+					tileExtent[0] + copy.offset,
+					tileExtent[1],
+					tileExtent[2] + copy.offset,
+					tileExtent[3]
+				], depthForZ(tileZ));
 			}
 		}
 		this.beforeTilesRender(frameState, blend);
@@ -52235,12 +52264,12 @@ var WebGLBaseTileLayerRenderer = class extends WebGLLayerRenderer {
 			for (const tileRepresentation of representationsByZ[tileZ]) {
 				const tileCoord = tileRepresentation.tile.tileCoord;
 				if (getKey(tileCoord) in alphaLookup) continue;
-				this.drawTile_(frameState, tileRepresentation, tileZ, gutter, extent, alphaLookup, tileGrid);
+				for (const copy of copies) this.drawTile_(frameState, tileRepresentation, tileZ, gutter, copy.extent, alphaLookup, tileGrid, copy.offset);
 			}
 		}
 		if (z in representationsByZ) for (const tileRepresentation of representationsByZ[z]) {
 			const tileCoord = tileRepresentation.tile.tileCoord;
-			if (getKey(tileCoord) in alphaLookup) this.drawTile_(frameState, tileRepresentation, z, gutter, extent, alphaLookup, tileGrid);
+			if (getKey(tileCoord) in alphaLookup) for (const copy of copies) this.drawTile_(frameState, tileRepresentation, z, gutter, copy.extent, alphaLookup, tileGrid, copy.offset);
 		}
 		this.beforeFinalize(frameState);
 		this.helper.finalizeDraw(frameState, this.dispatchPreComposeEvent, this.dispatchPostComposeEvent);
@@ -52248,6 +52277,48 @@ var WebGLBaseTileLayerRenderer = class extends WebGLLayerRenderer {
 		this.tileRepresentationCache.expireCache();
 		this.postRender(gl, frameState);
 		return canvas;
+	}
+	/**
+	* Tile grids that are not aligned with the world cannot be wrapped by their
+	* tile coordinates, so copies of the whole tile grid are rendered instead.
+	* @param {import("../../Map.js").FrameState} frameState Frame state.
+	* @param {import("../../extent.js").Extent} extent Render extent.
+	* @param {number} z Zoom level.
+	* @return {Array<{offset: number, extent: import("../../extent.js").Extent}>} The
+	* horizontal offsets of the copies with the render extent in tile grid coordinates.
+	* @private
+	*/
+	getCopies_(frameState, extent, z) {
+		const projection = frameState.viewState.projection;
+		const tileSource = this.getLayer().getRenderSource();
+		const tileGrid = tileSource.getTileGridForProjection(projection);
+		const gridExtent = tileGrid.getExtent();
+		if (!tileSource.getWrapX() || !projection.canWrapX() || !gridExtent || isWorldAligned(tileGrid, z, projection)) return [{
+			offset: 0,
+			extent
+		}];
+		const worldWidth = getWidth(projection.getExtent());
+		const start = Math.ceil((extent[0] - gridExtent[2]) / worldWidth);
+		const end = Math.floor((extent[2] - gridExtent[0]) / worldWidth);
+		const copies = [];
+		for (let i = start; i <= end; ++i) {
+			const offset = i * worldWidth;
+			const copyExtent = getIntersection(extent, [
+				gridExtent[0] + offset,
+				gridExtent[1],
+				gridExtent[2] + offset,
+				gridExtent[3]
+			]);
+			if (!isEmpty(copyExtent)) {
+				copyExtent[0] -= offset;
+				copyExtent[2] -= offset;
+				copies.push({
+					offset,
+					extent: copyExtent
+				});
+			}
+		}
+		return copies;
 	}
 	/**
 	* @param {import("../../Map.js").FrameState} frameState Frame state.
@@ -52605,6 +52676,12 @@ var WebGLTileLayerRenderer = class extends WebGLBaseTileLayerRenderer {
 			}
 		}
 		if (i < 0 || !source || !tileGrid) return null;
+		const projection = viewState.projection;
+		const gridExtent = tileGrid.getExtent();
+		if (source.getWrapX() && projection.canWrapX() && gridExtent && !isWorldAligned(tileGrid, tileGrid.getZForResolution(viewState.resolution), projection)) {
+			const worldWidth = getWidth(projection.getExtent());
+			coordinate[0] -= worldWidth * Math.floor((coordinate[0] - gridExtent[0]) / worldWidth);
+		}
 		const tileTextureCache = this.tileRepresentationCache;
 		for (let z = tileGrid.getZForResolution(viewState.resolution); z >= tileGrid.getMinZoom(); --z) {
 			const tileCoord = tileGrid.getTileCoordForCoordAndZ(coordinate, z);

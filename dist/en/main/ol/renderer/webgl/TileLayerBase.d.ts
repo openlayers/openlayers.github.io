@@ -218,6 +218,7 @@ declare class WebGLBaseTileLayerRenderer<LayerType extends BaseLayerType, TileTy
      * @param {import("../../extent.js").Extent} extent Render extent.
      * @param {Object<string, number>} alphaLookup Alpha lookup.
      * @param {import("../../tilegrid/TileGrid.js").default} tileGrid Tile grid.
+     * @param {number} [offset] Horizontal offset of the rendered copy of the tile grid.
      * @private
      */
     private drawTile_;
@@ -228,6 +229,17 @@ declare class WebGLBaseTileLayerRenderer<LayerType extends BaseLayerType, TileTy
      * @override
      */
     override renderFrame(frameState: import("../../Map.js").FrameState): HTMLElement;
+    /**
+     * Tile grids that are not aligned with the world cannot be wrapped by their
+     * tile coordinates, so copies of the whole tile grid are rendered instead.
+     * @param {import("../../Map.js").FrameState} frameState Frame state.
+     * @param {import("../../extent.js").Extent} extent Render extent.
+     * @param {number} z Zoom level.
+     * @return {Array<{offset: number, extent: import("../../extent.js").Extent}>} The
+     * horizontal offsets of the copies with the render extent in tile grid coordinates.
+     * @private
+     */
+    private getCopies_;
     /**
      * @param {import("../../Map.js").FrameState} frameState Frame state.
      * @protected
