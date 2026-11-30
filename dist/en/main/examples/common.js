@@ -64016,6 +64016,31 @@ var RasterSourceEvent = class extends BaseEvent {
 *     |RasterSourceEventTypes, Return>} RasterSourceOnSignature
 */
 /**
+* Tile renderer for an input, owned by the source. Tiles do not fade in, because
+* operations only run on complete inputs.
+*/
+var InputTileRenderer = class extends CanvasTileLayerRenderer {
+	/**
+	* @param {TileLayer} layer Tile layer.
+	*/
+	constructor(layer) {
+		super(layer, { cacheSize: layer.getCacheSize() });
+	}
+	/**
+	* @param {number} z Tile coordinate z.
+	* @param {number} x Tile coordinate x.
+	* @param {number} y Tile coordinate y.
+	* @param {import("../Map.js").FrameState} frameState Frame state.
+	* @return {import("../Tile.js").default|null} Tile.
+	* @override
+	*/
+	getTile(z, x, y, frameState) {
+		const tile = super.getTile(z, x, y, frameState);
+		tile?.endTransition(getUid(this));
+		return tile;
+	}
+};
+/**
 * @classdesc
 * A source that transforms data from any number of input sources using an
 * {@link module:ol/source/Raster~Operation} function to transform input pixel values into
@@ -64082,6 +64107,12 @@ var RasterSource = class extends ImageSource {
 		*/
 		this.useResolutions_ = options.resolutions !== null;
 		/**
+		* Renderers for plain tile layer inputs, owned by this source.
+		* @private
+		* @type {Array<InputTileRenderer|null>}
+		*/
+		this.renderers_ = this.layers_.map((layer) => layer.constructor === TileLayer ? new InputTileRenderer(layer) : null);
+		/**
 		* @private
 		* @type {import("../TileQueue.js").default}
 		*/
@@ -64101,11 +64132,23 @@ var RasterSource = class extends ImageSource {
 		*/
 		this.renderedImageCanvas_ = void 0;
 		/**
-		* The most recently rendered revision.
-		* @type {number}
+		* Revision of the last attempt to process the requested frame.
+		* @type {number|undefined}
 		* @private
 		*/
-		this.renderedRevision_;
+		this.inputRevision_ = void 0;
+		/**
+		* The requested frame was processed at `inputRevision_`.
+		* @type {boolean}
+		* @private
+		*/
+		this.processed_ = false;
+		/**
+		* Input layers animated in the last attempt, e.g. for tile transitions.
+		* @type {boolean}
+		* @private
+		*/
+		this.inputsAnimating_ = false;
 		/**
 		* @private
 		* @type {import("../Map.js").FrameState}
@@ -64228,15 +64271,17 @@ var RasterSource = class extends ImageSource {
 			resolution = resolution > coarsest ? coarsest * Math.pow(2, Math.round(Math.log2(resolution / coarsest))) : resolutions[linearFindNearest(resolutions, resolution, 0)];
 		}
 		const frameState = this.updateFrameState_(extent, resolution, projection);
+		const previous = this.requestedFrameState_;
 		this.requestedFrameState_ = frameState;
-		if (this.renderedImageCanvas_) {
-			const renderedResolution = this.renderedImageCanvas_.getResolution();
-			const renderedExtent = this.renderedImageCanvas_.getExtent();
-			if (resolution !== renderedResolution || !equals$1(frameState.extent, renderedExtent)) this.renderedImageCanvas_ = void 0;
+		if (!previous || previous.viewState.resolution !== resolution || !equals$1(previous.extent, frameState.extent)) {
+			this.renderedImageCanvas_ = void 0;
+			this.inputRevision_ = void 0;
 		}
-		if (!this.renderedImageCanvas_ || this.getRevision() !== this.renderedRevision_) this.processSources_();
-		if (this.tileQueue_.getCount() > 0 || this.tileQueue_.getTilesLoading() > 0) frameState.animate = true;
-		if (frameState.animate) requestAnimationFrame(this.changed.bind(this));
+		if (this.inputsAnimating_ || this.getRevision() !== this.inputRevision_) {
+			this.loading = !!this.processor_;
+			this.processSources_();
+		}
+		if (this.inputsAnimating_ || this.tileQueue_.getCount() > 0 || this.tileQueue_.getTilesLoading() > 0) requestAnimationFrame(() => this.dispatchEvent(EventType_default$2.CHANGE));
 		return this.renderedImageCanvas_ ?? null;
 	}
 	/**
@@ -64249,15 +64294,22 @@ var RasterSource = class extends ImageSource {
 	* @private
 	*/
 	getInput_(layerIndex, frameState) {
-		const layer = this.layers_[layerIndex];
 		if (this.sampleArrayData_[layerIndex]) {
-			const renderer = layer.getRenderer();
+			const renderer = this.renderers_[layerIndex];
 			if (!renderer.prepareFrame(frameState)) return null;
 			return renderer.readData(frameState);
 		}
 		frameState.layerIndex = layerIndex;
 		frameState.renderTargets = {};
-		return getImageData(layer, frameState);
+		return getImageData(this.layers_[layerIndex], this.getInputRenderer_(layerIndex), frameState);
+	}
+	/**
+	* @param {number} layerIndex The layer index.
+	* @return {import("../renderer/Layer.js").default<*>|null} The renderer for the input.
+	* @private
+	*/
+	getInputRenderer_(layerIndex) {
+		return this.renderers_[layerIndex] ?? this.layers_[layerIndex].getRenderer();
 	}
 	/**
 	* Get the input source values at a coordinate, as the operation receives them:
@@ -64276,9 +64328,8 @@ var RasterSource = class extends ImageSource {
 		if (!frameState) return null;
 		const pixels = new Array(this.layers_.length);
 		for (let i = 0, ii = this.layers_.length; i < ii; ++i) {
-			const layer = this.layers_[i];
 			if (this.sampleArrayData_[i]) {
-				const renderer = layer.getRenderer();
+				const renderer = this.renderers_[i];
 				const resolution = frameState.viewState.resolution;
 				const lookupFrameState = Object.assign({}, frameState, {
 					extent: [
@@ -64296,29 +64347,46 @@ var RasterSource = class extends ImageSource {
 				pixels[i] = pixel;
 				continue;
 			}
-			const data = layer.getRenderer()?.getData(apply$2(frameState.coordinateToPixelTransform, coordinate.slice()));
+			const data = this.getInputRenderer_(i)?.getData(apply$2(frameState.coordinateToPixelTransform, coordinate.slice()));
 			if (!data) return null;
 			pixels[i] = data;
 		}
 		return pixels;
 	}
 	/**
-	* Start processing source data.
+	* Start processing source data, once the inputs are complete.
 	* @private
 	*/
 	processSources_() {
+		if (this.getRevision() !== this.inputRevision_) {
+			this.inputRevision_ = this.getRevision();
+			this.processed_ = false;
+		}
+		if (this.processed_) return;
 		const frameState = this.requestedFrameState_;
+		frameState.animate = false;
+		this.inputsAnimating_ = false;
 		const len = this.layers_.length;
 		const sourceRevisions = new Array(len);
 		const inputs = new Array(len);
+		let complete = true;
 		for (let i = 0; i < len; ++i) {
 			const source = this.layers_[i].getSource();
 			if (!source) return;
 			sourceRevisions[i] = source.getRevision();
 			const input = this.getInput_(i, frameState);
-			if (!input) return;
+			this.inputsAnimating_ ||= frameState.animate;
+			if (!input || !this.sampleArrayData_[i] && this.getInputRenderer_(i).renderComplete === false) {
+				complete = false;
+				continue;
+			}
 			inputs[i] = input;
 		}
+		if (!complete) {
+			if (!this.inputsAnimating_ && this.tileQueue_.getCount() === 0 && this.tileQueue_.getTilesLoading() === 0) this.loading = false;
+			return;
+		}
+		this.processed_ = true;
 		const data = {};
 		this.dispatchEvent(new RasterSourceEvent(RasterEventType.BEFOREOPERATIONS, frameState, data));
 		this.processor_?.process(inputs, data, this.onWorkerComplete_.bind(this, frameState, sourceRevisions));
@@ -64333,7 +64401,11 @@ var RasterSource = class extends ImageSource {
 	* @private
 	*/
 	onWorkerComplete_(frameState, sourceRevisions, err, output, data) {
-		if (err || !output) return;
+		if (err) {
+			this.loading = false;
+			return;
+		}
+		if (!output) return;
 		const extent = frameState.extent;
 		const resolution = frameState.viewState.resolution;
 		if (resolution !== this.requestedFrameState_.viewState.resolution || !equals$1(extent, this.requestedFrameState_.extent)) return;
@@ -64351,9 +64423,10 @@ var RasterSource = class extends ImageSource {
 			this.renderedImageCanvas_ = new ImageCanvas(extent, resolution, 1, context.canvas);
 		}
 		context.putImageData(output, 0, 0);
-		if (frameState.animate) requestAnimationFrame(this.changed.bind(this));
-		else this.changed();
-		this.renderedRevision_ = this.getRevision();
+		const current = this.inputRevision_ === this.getRevision();
+		if (current) this.loading = false;
+		this.changed();
+		if (current) this.inputRevision_ = this.getRevision();
 		this.dispatchEvent(new RasterSourceEvent(RasterEventType.AFTEROPERATIONS, frameState, data));
 	}
 	/**
@@ -64377,6 +64450,7 @@ var RasterSource = class extends ImageSource {
 	*/
 	disposeInternal() {
 		if (this.processor_) this.processor_.dispose();
+		this.renderers_.forEach((renderer) => renderer?.dispose());
 		super.disposeInternal();
 	}
 };
@@ -64404,11 +64478,11 @@ function readsArrayData(source) {
 /**
 * Get image data from a layer.
 * @param {import("../layer/Layer.js").default} layer Layer to render.
+* @param {import("../renderer/Layer.js").default<*>|null} renderer Renderer for the layer.
 * @param {import("../Map.js").FrameState} frameState The frame state.
 * @return {ImageData|null} The image data.
 */
-function getImageData(layer, frameState) {
-	const renderer = layer.getRenderer();
+function getImageData(layer, renderer, frameState) {
 	if (!renderer) throw new Error("Unsupported layer type: " + layer);
 	if (!renderer.prepareFrame(frameState)) return null;
 	const width = frameState.size[0];

@@ -302,49 +302,6 @@ export type RasterSourceOnSignature<Return> = import("../Observable.js").OnSigna
 import Disposable from '../Disposable.js';
 import Event from '../events/Event.js';
 /**
- * @typedef {Object} Options
- * @property {Array<import("./Source.js").default|import("../layer/Layer.js").default>} sources Input
- * sources or layers.  Most sources and layers are rendered to an image and read back as RGBA
- * pixels.  A {@link module:ol/source/DataTile~DataTileSource} (such as a
- * {@link module:ol/source/GeoTIFF~GeoTIFFSource}) provided directly as a source preserves the data
- * type and precision of the tiles (e.g. `Float32Array` values are passed to the operation unchanged
- * rather than clamped to bytes), and the operation receives all of the source's bands per pixel.
- * To render a data tile source through a layer instead (for example a
- * {@link module:ol/layer/WebGLTile~WebGLTileLayer} that styles it to RGBA), pass the layer rather
- * than the source.  For data tile inputs, there are some limitations: only `'pixel'` operations are
- * supported (an `'image'` operation requires image inputs); resampling to the view resolution uses
- * nearest neighbor regardless of the `interpolate` option; the tile data must match the tile grid
- * pixel for pixel, so sources with a gutter are not supported.
- * @property {Operation} [operation] Raster operation.
- * The operation will be called with data from input sources
- * and the output will be assigned to the raster source.
- * @property {boolean} [interpolate=true] Use interpolated values when resampling. By default,
- * linear interpolation is used when resampling. Set to `false` to use the nearest neighbor instead.
- * @property {Object} [lib] Functions that will be made available to operations run in a worker.
- * @property {number} [threads] By default, operations will be run in a single worker thread.
- * To avoid using workers altogether, set `threads: 0`.  For pixel operations, operations can
- * be run in multiple worker threads.  Note that there is additional overhead in
- * transferring data to multiple workers, and that depending on the user's
- * system, it may not be possible to parallelize the work.
- * @property {RasterOperationType} [operationType='pixel'] Operation type.
- * Supported values are `'pixel'` and `'image'`.  By default,
- * `'pixel'` operations are assumed, and operations will be called with an
- * array of pixels from input sources.  If set to `'image'`, operations will
- * be called with an array of ImageData objects from input sources.
- * @property {Array<number>|null} [resolutions] Resolutions. If specified, raster operations will only
- * be run at the given resolutions.  By default, the resolutions of the first source with resolutions
- * specified will be used, if any. Set to `null` to use any view resolution instead.
- */
-/***
- * @template Return
- * @typedef {import("../Observable.js").OnSignature<import("../Observable.js").EventTypes, import("../events/Event.js").default, Return> &
- *   import("../Observable.js").OnSignature<import("../ObjectEventType.js").Types, import("../Object.js").ObjectEvent, Return> &
- *   import("../Observable.js").OnSignature<import("./Image.js").ImageSourceEventTypes, import("./Image.js").ImageSourceEvent, Return> &
- *   import("../Observable.js").OnSignature<RasterSourceEventTypes, RasterSourceEvent, Return> &
- *   import("../Observable.js").CombinedOnSignature<import("../Observable.js").EventTypes|import("../ObjectEventType.js").Types
- *     |RasterSourceEventTypes, Return>} RasterSourceOnSignature
- */
-/**
  * @classdesc
  * A source that transforms data from any number of input sources using an
  * {@link module:ol/source/Raster~Operation} function to transform input pixel values into
@@ -405,6 +362,12 @@ declare class RasterSource extends ImageSource {
      */
     private useResolutions_;
     /**
+     * Renderers for plain tile layer inputs, owned by this source.
+     * @private
+     * @type {Array<InputTileRenderer|null>}
+     */
+    private renderers_;
+    /**
      * @private
      * @type {import("../TileQueue.js").default}
      */
@@ -422,11 +385,23 @@ declare class RasterSource extends ImageSource {
      */
     private renderedImageCanvas_;
     /**
-     * The most recently rendered revision.
-     * @type {number}
+     * Revision of the last attempt to process the requested frame.
+     * @type {number|undefined}
      * @private
      */
-    private renderedRevision_;
+    private inputRevision_;
+    /**
+     * The requested frame was processed at `inputRevision_`.
+     * @type {boolean}
+     * @private
+     */
+    private processed_;
+    /**
+     * Input layers animated in the last attempt, e.g. for tile transitions.
+     * @type {boolean}
+     * @private
+     */
+    private inputsAnimating_;
     /**
      * @private
      * @type {import("../Map.js").FrameState}
@@ -477,6 +452,12 @@ declare class RasterSource extends ImageSource {
      */
     private getInput_;
     /**
+     * @param {number} layerIndex The layer index.
+     * @return {import("../renderer/Layer.js").default<*>|null} The renderer for the input.
+     * @private
+     */
+    private getInputRenderer_;
+    /**
      * Get the input source values at a coordinate, as the operation receives them:
      * one array of values per input source, in source order.  Data tile inputs yield
      * their native band values (in the tiles' array type); other inputs yield the
@@ -490,7 +471,7 @@ declare class RasterSource extends ImageSource {
      */
     getData(coordinate: import("../coordinate.js").Coordinate): Array<Array<number> | Uint8ClampedArray | Uint8Array | Float32Array> | null;
     /**
-     * Start processing source data.
+     * Start processing source data, once the inputs are complete.
      * @private
      */
     private processSources_;
