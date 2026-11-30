@@ -39,10 +39,6 @@ declare class CanvasVectorImageLayerRenderer extends CanvasImageLayerRenderer {
     /**
      * @override
      */
-    override preRender(): void;
-    /**
-     * @override
-     */
     override postRender(): void;
     /**
      */
