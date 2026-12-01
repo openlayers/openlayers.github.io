@@ -11102,11 +11102,10 @@ function all$1(var_args) {
 	};
 }
 /**
-* Return `true` if only the alt-key is pressed, `false` otherwise (e.g. when
-* additionally the shift-key is pressed).
+* Return `true` when Alt (Option on macOS) is the only modifier key pressed.
 *
 * @param {import("../MapBrowserEvent.js").default} mapBrowserEvent Map browser event.
-* @return {boolean} True if only the alt key is pressed.
+* @return {boolean} True if only Alt (Option on macOS) is pressed.
 * @api
 */
 var altKeyOnly = function(mapBrowserEvent) {
@@ -11114,11 +11113,11 @@ var altKeyOnly = function(mapBrowserEvent) {
 	return originalEvent.altKey && !(originalEvent.metaKey || originalEvent.ctrlKey) && !originalEvent.shiftKey;
 };
 /**
-* Return `true` if only the alt-key and shift-key is pressed, `false` otherwise
-* (e.g. when additionally the platform-modifier-key is pressed).
+* Return `true` when Alt and Shift (Option and Shift on macOS) are the only
+* modifier keys pressed.
 *
 * @param {import("../MapBrowserEvent.js").default} mapBrowserEvent Map browser event.
-* @return {boolean} True if only the alt and shift keys are pressed.
+* @return {boolean} True if only Alt and Shift (Option and Shift on macOS) are pressed.
 * @api
 */
 var altShiftKeysOnly = function(mapBrowserEvent) {
@@ -11619,11 +11618,21 @@ var DragPan = class extends PointerInteraction {
 */
 /**
 * @classdesc
-* Allows the user to rotate the map by clicking and dragging on the map,
-* normally combined with a {@link module:ol/events/condition} that limits
-* it to when the alt and shift keys are held down.
+* Allows the user to rotate the map by clicking and dragging. The default
+* {@link module:ol/events/condition.altShiftKeysOnly condition} requires
+* Alt+Shift (Option+Shift on macOS).
 *
 * This interaction is only supported for mouse devices.
+*
+* To rotate with Alt alone (Option on macOS), use the
+* {@link module:ol/events/condition.altKeyOnly} condition:
+*
+* ```js
+* import {altKeyOnly} from 'ol/events/condition.js';
+* import DragRotate from 'ol/interaction/DragRotate.js';
+*
+* const dragRotate = new DragRotate({condition: altKeyOnly});
+* ```
 * @api
 */
 var DragRotate = class extends PointerInteraction {

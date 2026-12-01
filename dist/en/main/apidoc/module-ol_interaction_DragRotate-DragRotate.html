@@ -132,10 +132,16 @@
         <script async type="text/javascript" src="https://cdn.carbonads.com/carbon.js?serve=CE7DV53U&placement=openlayersorg" id="_carbonads_js"></script>
       </div>
     
-      <div class="class-description col-lg-7 align-self-center ps-0"><p>Allows the user to rotate the map by clicking and dragging on the map,
-normally combined with a <a href="module-ol_events_condition.html"><code>ol/events/condition</code></a> that limits
-it to when the alt and shift keys are held down.</p>
-<p>This interaction is only supported for mouse devices.</p></div>
+      <div class="class-description col-lg-7 align-self-center ps-0"><p>Allows the user to rotate the map by clicking and dragging. The default
+<a href="module-ol_events_condition.html#.altShiftKeysOnly"><code>condition</code></a> requires
+Alt+Shift (Option+Shift on macOS).</p>
+<p>This interaction is only supported for mouse devices.</p>
+<p>To rotate with Alt alone (Option on macOS), use the
+<a href="module-ol_events_condition.html#.altKeyOnly"><code>altKeyOnly</code></a> condition:</p>
+<pre class="prettyprint source lang-js"><code>import {altKeyOnly} from 'ol/events/condition.js';
+import DragRotate from 'ol/interaction/DragRotate.js';
+
+const dragRotate = new DragRotate({condition: altKeyOnly});</code></pre></div>
     
     </div>
 </header>
@@ -161,7 +167,7 @@ it to when the alt and shift keys are held down.</p>
         
         <div class="tag-source">
             <a href="https://github.com/openlayers/openlayers/blob/main/src/ol/interaction/DragRotate.js">interaction/DragRotate.js</a>,
-            <a href="https://github.com/openlayers/openlayers/blob/main/src/ol/interaction/DragRotate.js#L31">line 31</a>
+            <a href="https://github.com/openlayers/openlayers/blob/main/src/ol/interaction/DragRotate.js#L41">line 41</a>
         </div>
         
     </div>
