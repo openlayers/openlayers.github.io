@@ -717,6 +717,9 @@ declare namespace ol {
         }
         export { _ol_render$getRenderPixel as getRenderPixel };
         export { _ol_render$getVectorContext as getVectorContext };
+        export namespace pixelIndexUtil {
+            export { _ol_render_pixelIndexUtil$getPixelIndexArray as getPixelIndexArray };
+        }
         export { _ol_render$toContext as toContext };
         export namespace webgl {
             export { $ol$render$webgl$MixedGeometryBatch as MixedGeometryBatch };
@@ -1665,6 +1668,7 @@ import { rulesToStyleFunction as _ol_render_canvas_style$rulesToStyleFunction } 
 import { textHeights as _ol_render_canvas$textHeights } from '../../ol/render/canvas.js';
 import { getRenderPixel as _ol_render$getRenderPixel } from '../../ol/render.js';
 import { getVectorContext as _ol_render$getVectorContext } from '../../ol/render.js';
+import { getPixelIndexArray as _ol_render_pixelIndexUtil$getPixelIndexArray } from '../../ol/render/pixelIndexUtil.js';
 import { toContext as _ol_render$toContext } from '../../ol/render.js';
 import $ol$render$webgl$MixedGeometryBatch from '../../ol/render/webgl/MixedGeometryBatch.js';
 import { COMMON_HEADER as _ol_render_webgl_ShaderBuilder$COMMON_HEADER } from '../../ol/render/webgl/ShaderBuilder.js';

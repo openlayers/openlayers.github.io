@@ -1,3 +1,4 @@
+export const HIT_DETECT_RESOLUTION: 0.5;
 export const Uniforms: {
     RENDER_EXTENT: string;
     GLOBAL_ALPHA: string;

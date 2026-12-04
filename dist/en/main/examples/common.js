@@ -31005,6 +31005,48 @@ var BuilderGroup = class {
 	}
 };
 //#endregion
+//#region src/ol/render/pixelIndexUtil.js
+/**
+* @module ol/render/pixelIndexUtil
+*/
+/**
+* This cache is used to store arrays of indexes for calculated pixel circles
+* to increase performance.
+* @type {Object<number, Array<number>>}
+*/
+var circlePixelIndexArrayCache = {};
+/**
+* This methods creates an array with indexes of all pixels within a circle,
+* ordered by how close they are to the center.
+* A cache is used to increase performance.
+* @param {number} radius Radius.
+* @return {Array<number>} An array with indexes within a circle.
+*/
+function getPixelIndexArray(radius) {
+	if (circlePixelIndexArrayCache[radius] !== void 0) return circlePixelIndexArrayCache[radius];
+	const size = radius * 2 + 1;
+	const maxDistanceSq = radius * radius;
+	const distances = new Array(maxDistanceSq + 1);
+	for (let i = 0; i <= radius; ++i) for (let j = 0; j <= radius; ++j) {
+		const distanceSq = i * i + j * j;
+		if (distanceSq > maxDistanceSq) break;
+		let distance = distances[distanceSq];
+		if (!distance) {
+			distance = [];
+			distances[distanceSq] = distance;
+		}
+		distance.push(((radius + i) * size + (radius + j)) * 4 + 3);
+		if (i > 0) distance.push(((radius - i) * size + (radius + j)) * 4 + 3);
+		if (j > 0) {
+			distance.push(((radius + i) * size + (radius - j)) * 4 + 3);
+			if (i > 0) distance.push(((radius - i) * size + (radius - j)) * 4 + 3);
+		}
+	}
+	const pixelIndex = distances.flat();
+	circlePixelIndexArrayCache[radius] = pixelIndex;
+	return pixelIndex;
+}
+//#endregion
 //#region src/ol/geom/flat/lineoffset.js
 /**
 * Offsets a line string to the left / right along its segments direction.
@@ -32520,45 +32562,6 @@ var ExecutorGroup = class {
 		}
 	}
 };
-/**
-* This cache is used to store arrays of indexes for calculated pixel circles
-* to increase performance.
-* It is a static property to allow each Replaygroup to access it.
-* @type {Object<number, Array<number>>}
-*/
-var circlePixelIndexArrayCache = {};
-/**
-* This methods creates an array with indexes of all pixels within a circle,
-* ordered by how close they are to the center.
-* A cache is used to increase performance.
-* @param {number} radius Radius.
-* @return {Array<number>} An array with indexes within a circle.
-*/
-function getPixelIndexArray(radius) {
-	if (circlePixelIndexArrayCache[radius] !== void 0) return circlePixelIndexArrayCache[radius];
-	const size = radius * 2 + 1;
-	const maxDistanceSq = radius * radius;
-	const distances = new Array(maxDistanceSq + 1);
-	for (let i = 0; i <= radius; ++i) for (let j = 0; j <= radius; ++j) {
-		const distanceSq = i * i + j * j;
-		if (distanceSq > maxDistanceSq) break;
-		let distance = distances[distanceSq];
-		if (!distance) {
-			distance = [];
-			distances[distanceSq] = distance;
-		}
-		distance.push(((radius + i) * size + (radius + j)) * 4 + 3);
-		if (i > 0) distance.push(((radius - i) * size + (radius + j)) * 4 + 3);
-		if (j > 0) {
-			distance.push(((radius + i) * size + (radius - j)) * 4 + 3);
-			if (i > 0) distance.push(((radius - i) * size + (radius - j)) * 4 + 3);
-		}
-	}
-	const pixelIndex = [];
-	for (let i = 0, ii = distances.length; i < ii; ++i) if (distances[i]) pixelIndex.push(...distances[i]);
-	circlePixelIndexArrayCache[radius] = pixelIndex;
-	return pixelIndex;
-}
 //#endregion
 //#region src/ol/render/canvas/Immediate.js
 /**
@@ -33346,7 +33349,7 @@ var CanvasImmediateRenderer = class extends VectorContext {
 /**
 * @module ol/render/canvas/hitdetect
 */
-var HIT_DETECT_RESOLUTION = .5;
+var HIT_DETECT_RESOLUTION$1 = .5;
 /**
 * @param {import("../../size.js").Size} size Canvas size in css pixels.
 * @param {Array<import("../../transform.js").Transform>} transforms Transforms
@@ -33365,10 +33368,10 @@ var HIT_DETECT_RESOLUTION = .5;
 */
 function createHitDetectionImageData(size, transforms, features, styleFunction, extent, resolution, rotation, squaredTolerance, projection) {
 	const userExtent = projection ? toUserExtent(extent, projection) : extent;
-	const context = createCanvasContext2D(size[0] * HIT_DETECT_RESOLUTION, size[1] * HIT_DETECT_RESOLUTION);
+	const context = createCanvasContext2D(size[0] * HIT_DETECT_RESOLUTION$1, size[1] * HIT_DETECT_RESOLUTION$1);
 	context.imageSmoothingEnabled = false;
 	const canvas = context.canvas;
-	const renderer = new CanvasImmediateRenderer(context, HIT_DETECT_RESOLUTION, extent, [
+	const renderer = new CanvasImmediateRenderer(context, HIT_DETECT_RESOLUTION$1, extent, [
 		1,
 		0,
 		0,
@@ -33472,8 +33475,8 @@ function hitDetect(pixel, features, imageData) {
 	/** @type {Array<F>} */
 	const resultFeatures = [];
 	if (imageData) {
-		const x = Math.floor(Math.round(pixel[0]) * HIT_DETECT_RESOLUTION);
-		const y = Math.floor(Math.round(pixel[1]) * HIT_DETECT_RESOLUTION);
+		const x = Math.floor(Math.round(pixel[0]) * HIT_DETECT_RESOLUTION$1);
+		const y = Math.floor(Math.round(pixel[1]) * HIT_DETECT_RESOLUTION$1);
 		const index = (clamp$1(x, 0, imageData.width - 1) + clamp$1(y, 0, imageData.height - 1) * imageData.width) * 4;
 		const r = imageData.data[index];
 		const g = imageData.data[index + 1];
@@ -34097,9 +34100,9 @@ var CanvasVectorLayerRenderer = class extends CanvasLayerRenderer {
 				const extent = this.wrappedRenderedExtent_;
 				const layer = this.getLayer();
 				const transforms = [];
-				const width = size[0] * HIT_DETECT_RESOLUTION;
-				const height = size[1] * HIT_DETECT_RESOLUTION;
-				transforms.push(this.getRenderTransform(center, resolution, rotation, HIT_DETECT_RESOLUTION, width, height, 0).slice());
+				const width = size[0] * HIT_DETECT_RESOLUTION$1;
+				const height = size[1] * HIT_DETECT_RESOLUTION$1;
+				transforms.push(this.getRenderTransform(center, resolution, rotation, HIT_DETECT_RESOLUTION$1, width, height, 0).slice());
 				const source = layer.getSource();
 				const projectionExtent = projection.getExtent();
 				if (source.getWrapX() && projection.canWrapX() && !containsExtent(projectionExtent, extent)) {
@@ -34110,7 +34113,7 @@ var CanvasVectorLayerRenderer = class extends CanvasLayerRenderer {
 					while (startX < projectionExtent[0]) {
 						--world;
 						offsetX = worldWidth * world;
-						transforms.push(this.getRenderTransform(center, resolution, rotation, HIT_DETECT_RESOLUTION, width, height, offsetX).slice());
+						transforms.push(this.getRenderTransform(center, resolution, rotation, HIT_DETECT_RESOLUTION$1, width, height, offsetX).slice());
 						startX += worldWidth;
 					}
 					world = 0;
@@ -34118,7 +34121,7 @@ var CanvasVectorLayerRenderer = class extends CanvasLayerRenderer {
 					while (startX > projectionExtent[2]) {
 						++world;
 						offsetX = worldWidth * world;
-						transforms.push(this.getRenderTransform(center, resolution, rotation, HIT_DETECT_RESOLUTION, width, height, offsetX).slice());
+						transforms.push(this.getRenderTransform(center, resolution, rotation, HIT_DETECT_RESOLUTION$1, width, height, offsetX).slice());
 						startX -= worldWidth;
 					}
 				}
@@ -46104,7 +46107,7 @@ var CanvasVectorTileLayerRenderer = class extends CanvasTileLayerRenderer {
 			if (!hitDetectionImageData) {
 				const tileSize = toSize(tileGrid.getTileSize(tileGrid.getZForResolution(resolution, source.zDirection)));
 				const rotation = this.renderedRotation_;
-				hitDetectionImageData = createHitDetectionImageData(tileSize, [this.getRenderTransform(tileGrid.getTileCoordCenter(tile.wrappedTileCoord), resolution, 0, HIT_DETECT_RESOLUTION, tileSize[0] * HIT_DETECT_RESOLUTION, tileSize[1] * HIT_DETECT_RESOLUTION, 0)], features, layer.getStyleFunction(), tileGrid.getTileCoordExtent(tile.wrappedTileCoord), tile.getReplayState(layer).renderedResolution, rotation);
+				hitDetectionImageData = createHitDetectionImageData(tileSize, [this.getRenderTransform(tileGrid.getTileCoordCenter(tile.wrappedTileCoord), resolution, 0, HIT_DETECT_RESOLUTION$1, tileSize[0] * HIT_DETECT_RESOLUTION$1, tileSize[1] * HIT_DETECT_RESOLUTION$1, 0)], features, layer.getStyleFunction(), tileGrid.getTileCoordExtent(tile.wrappedTileCoord), tile.getReplayState(layer).renderedResolution, rotation);
 				tile.hitDetectionImageData[layerUid] = hitDetectionImageData;
 			}
 			resolve(hitDetect(tilePixel, features, hitDetectionImageData));
@@ -102136,7 +102139,7 @@ new TextDecoder();
 /**
 * @module ol/render/webgl/VectorStyleRenderer
 */
-var tmpColor = [];
+var tmpColor$1 = [];
 /** @type {Worker|undefined} */
 var WEBGL_WORKER;
 function getWebGLWorker() {
@@ -102302,7 +102305,7 @@ var VectorStyleRenderer = class extends Disposable {
 		this.uniforms_ = {};
 		if (this.hitDetectionEnabled_) this.customAttributes_["hitColor"] = {
 			callback() {
-				return colorEncodeIdAndPack(this.ref ?? 0, tmpColor);
+				return colorEncodeIdAndPack(this.ref ?? 0, tmpColor$1);
 			},
 			size: 2
 		};
@@ -102895,7 +102898,9 @@ var WebGLRenderTarget = class {
 	* @return {Uint8Array} Integer array with one color value (4 components)
 	*/
 	readPixel(x, y) {
-		if (x < 0 || y < 0 || x > this.size_[0] || y >= this.size_[1]) {
+		x = Math.floor(x);
+		y = Math.floor(y);
+		if (x < 0 || y < 0 || x >= this.size_[0] || y >= this.size_[1]) {
 			tmpArray4[0] = 0;
 			tmpArray4[1] = 0;
 			tmpArray4[2] = 0;
@@ -102903,7 +102908,7 @@ var WebGLRenderTarget = class {
 			return tmpArray4;
 		}
 		this.readAll();
-		const index = Math.floor(x) + (this.size_[1] - Math.floor(y) - 1) * this.size_[0];
+		const index = x + (this.size_[1] - y - 1) * this.size_[0];
 		tmpArray4[0] = this.data_[index * 4];
 		tmpArray4[1] = this.data_[index * 4 + 1];
 		tmpArray4[2] = this.data_[index * 4 + 2];
@@ -103016,6 +103021,7 @@ function getWorldParameters(frameState, layer) {
 /**
 * @module ol/renderer/webgl/VectorLayer
 */
+var HIT_DETECT_RESOLUTION = .5;
 var Uniforms$1 = {
 	...DefaultUniform,
 	...VectorUniforms,
@@ -103023,6 +103029,31 @@ var Uniforms$1 = {
 	RENDER_EXTENT: "u_renderExtent",
 	GLOBAL_ALPHA: "u_globalAlpha"
 };
+/**
+* @type {Array<number>}
+*/
+var tmpColor = [
+	0,
+	0,
+	0,
+	0
+];
+/**
+* Decodes the feature ref found at the given texel of a hit detection render target.
+* Returns 0 when no feature was rendered at this position.
+* @param {import("../../webgl/RenderTarget.js").default} hitRenderTarget Hit detection render target
+* @param {number} x Texel coordinate
+* @param {number} y Texel coordinate
+* @return {number} Decoded feature ref
+*/
+function readRefAtTexel(hitRenderTarget, x, y) {
+	const data = hitRenderTarget.readPixel(x, y);
+	tmpColor[0] = data[0] / 255;
+	tmpColor[1] = data[1] / 255;
+	tmpColor[2] = data[2] / 255;
+	tmpColor[3] = data[3] / 255;
+	return colorDecodeId(tmpColor);
+}
 /**
 * @typedef {import('../../render/webgl/VectorStyleRenderer.js').StyleShaders} StyleShaders
 */
@@ -103345,7 +103376,7 @@ var WebGLVectorLayerRenderer = class extends WebGLLayerRenderer {
 		if (forHitDetection) {
 			const hitRenderTarget = this.hitRenderTarget_;
 			if (!hitRenderTarget) return;
-			hitRenderTarget.setSize([Math.floor(frameState.size[0] / 2), Math.floor(frameState.size[1] / 2)]);
+			hitRenderTarget.setSize([Math.ceil(frameState.size[0] * HIT_DETECT_RESOLUTION), Math.ceil(frameState.size[1] * HIT_DETECT_RESOLUTION)]);
 			this.helper.prepareDrawToRenderTarget(frameState, hitRenderTarget, true);
 		}
 		do {
@@ -103375,16 +103406,39 @@ var WebGLVectorLayerRenderer = class extends WebGLLayerRenderer {
 		assert$1(this.hitDetectionEnabled_, "`forEachFeatureAtCoordinate` cannot be used on a WebGL layer if the hit detection logic has been disabled using the `disableHitDetection: true` option.");
 		if (!this.styleRenderer_ || !this.hitDetectionEnabled_) return;
 		const pixel = apply$2(frameState.coordinateToPixelTransform, coordinate.slice());
-		const data = this.hitRenderTarget_?.readPixel(pixel[0] / 2, pixel[1] / 2);
-		if (!data) return;
-		const ref = colorDecodeId([
-			data[0] / 255,
-			data[1] / 255,
-			data[2] / 255,
-			data[3] / 255
-		]);
-		const feature = this.batch_.getFeatureFromRef(ref);
-		if (feature) return callback(feature, this.getLayer(), null);
+		const texelX = Math.floor(pixel[0] * HIT_DETECT_RESOLUTION);
+		const texelY = Math.floor(pixel[1] * HIT_DETECT_RESOLUTION);
+		const layer = this.getLayer();
+		const hitRenderTarget = this.hitRenderTarget_;
+		if (!hitRenderTarget) return;
+		const toleranceSq = hitTolerance * hitTolerance;
+		hitTolerance = Math.ceil(hitTolerance * HIT_DETECT_RESOLUTION);
+		const hitSize = hitTolerance * 2 + 1;
+		const indexes = getPixelIndexArray(hitTolerance);
+		const found = /* @__PURE__ */ new Set();
+		const geometry = null;
+		for (let i = 0, ii = indexes.length; i < ii; ++i) {
+			const index = (indexes[i] - 3) / 4;
+			const x = hitTolerance - index % hitSize;
+			const y = hitTolerance - (index / hitSize | 0);
+			const ref = readRefAtTexel(hitRenderTarget, texelX + x, texelY + y);
+			if (!ref || found.has(ref)) continue;
+			found.add(ref);
+			const feature = this.batch_.getFeatureFromRef(ref);
+			if (!feature) continue;
+			const distanceSq = (x * x + y * y) / (HIT_DETECT_RESOLUTION * HIT_DETECT_RESOLUTION);
+			if (distanceSq > toleranceSq) continue;
+			else if (distanceSq === 0) {
+				const result = callback(feature, layer, geometry);
+				if (result) return result;
+			} else matches.push({
+				feature,
+				layer,
+				geometry,
+				distanceSq,
+				callback
+			});
+		}
 	}
 	/**
 	* Will release a set of Webgl buffers
