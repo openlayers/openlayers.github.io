@@ -74386,7 +74386,7 @@ function getLegendUrl(options, resolution) {
 	Object.assign(baseParams, options.params || {});
 	if (options.params !== void 0 && baseParams["LAYER"] === void 0) {
 		const layers = baseParams["LAYERS"];
-		if (!(!Array.isArray(layers) || layers.length !== 1)) return;
+		if (!(!Array.isArray(layers) || layers.length === 1)) return;
 		baseParams["LAYER"] = layers;
 	}
 	return appendParams(options.url, baseParams);
@@ -74546,7 +74546,8 @@ var ImageWMS = class extends ImageSource {
 			params: {
 				...this.params_,
 				...params
-			}
+			},
+			projection: this.getProjection() || void 0
 		}, resolution);
 	}
 	/**
