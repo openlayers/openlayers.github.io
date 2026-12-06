@@ -14,9 +14,10 @@ export function linearRingContainsExtent(flatCoordinates: Array<number>, offset:
  * @param {number} stride Stride.
  * @param {number} x X.
  * @param {number} y Y.
+ * @param {boolean} [includeBoundary] Include points on the ring boundary.
  * @return {boolean} Contains (x, y).
  */
-export function linearRingContainsXY(flatCoordinates: Array<number>, offset: number, end: number, stride: number, x: number, y: number): boolean;
+export function linearRingContainsXY(flatCoordinates: Array<number>, offset: number, end: number, stride: number, x: number, y: number, includeBoundary?: boolean): boolean;
 /**
  * @param {Array<number>} flatCoordinates Flat coordinates.
  * @param {number} offset Offset.
