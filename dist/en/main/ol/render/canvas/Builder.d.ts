@@ -94,10 +94,12 @@ declare class CanvasBuilder extends VectorContext {
      * @param {number} stride Stride.
      * @param {boolean} closed Last input coordinate equals first.
      * @param {boolean} skipFirst Skip first coordinate.
+     * @param {boolean} [skipOutside] Append nothing when all coordinates of the
+     * (open) line lie beyond the same edge of the buffered max extent.
      * @protected
      * @return {number} My end.
      */
-    protected appendFlatLineCoordinates(flatCoordinates: Array<number>, offset: number, end: number, stride: number, closed: boolean, skipFirst: boolean): number;
+    protected appendFlatLineCoordinates(flatCoordinates: Array<number>, offset: number, end: number, stride: number, closed: boolean, skipFirst: boolean, skipOutside?: boolean): number;
     /**
      * @param {Array<number>} flatCoordinates Flat coordinates.
      * @param {number} offset Offset.
