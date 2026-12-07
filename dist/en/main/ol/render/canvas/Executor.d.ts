@@ -34,6 +34,10 @@ export type ImageOrLabelDimensions = {
      */
     declutterBox: DeclutterEntry;
     /**
+     * Box in canvas space, when the declutter box is in screen space.
+     */
+    canvasBox?: import("rbush").BBox | undefined;
+    /**
      * CanvasTransform.
      */
     canvasTransform: import("../../transform.js").Transform | undefined;
