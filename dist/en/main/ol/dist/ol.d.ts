@@ -242,6 +242,7 @@ declare namespace ol {
         export { _ol_extent$getTopLeft as getTopLeft };
         export { _ol_extent$getTopRight as getTopRight };
         export { _ol_extent$getWidth as getWidth };
+        export { _ol_extent$getWorldOffsets as getWorldOffsets };
         export { _ol_extent$intersects as intersects };
         export { _ol_extent$intersectsSegment as intersectsSegment };
         export { _ol_extent$isEmpty as isEmpty };
@@ -1295,6 +1296,7 @@ import { getSize as _ol_extent$getSize } from '../../ol/extent.js';
 import { getTopLeft as _ol_extent$getTopLeft } from '../../ol/extent.js';
 import { getTopRight as _ol_extent$getTopRight } from '../../ol/extent.js';
 import { getWidth as _ol_extent$getWidth } from '../../ol/extent.js';
+import { getWorldOffsets as _ol_extent$getWorldOffsets } from '../../ol/extent.js';
 import { intersects as _ol_extent$intersects } from '../../ol/extent.js';
 import { intersectsSegment as _ol_extent$intersectsSegment } from '../../ol/extent.js';
 import { isEmpty as _ol_extent$isEmpty } from '../../ol/extent.js';

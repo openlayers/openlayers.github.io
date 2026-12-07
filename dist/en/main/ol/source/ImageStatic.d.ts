@@ -36,6 +36,10 @@ export type Options = {
      * Image URL.
      */
     url: string;
+    /**
+     * Whether to repeat the image in neighbouring worlds.
+     */
+    wrapX?: boolean | undefined;
 };
 /**
  * @typedef {Object} Options
@@ -51,6 +55,7 @@ export type Options = {
  * linear interpolation is used when resampling.  Set to false to use the nearest neighbor instead.
  * @property {import("../proj.js").ProjectionLike} [projection] Projection. Default is the view projection.
  * @property {string} url Image URL.
+ * @property {boolean} [wrapX=false] Whether to repeat the image in neighbouring worlds.
  */
 /**
  * @classdesc

@@ -419,6 +419,13 @@ export function wrapAndSliceX(extent: Extent, projection: import("./proj/Project
  */
 export function subtractExtents(base: Extent, subtract: Array<Extent>): Array<Extent>;
 /**
+ * @param {Extent} extent Extent that repeats every world.
+ * @param {Extent} targetExtent Extent to be covered.
+ * @param {number} [worldWidth] World width, or `undefined` if the extent does not repeat.
+ * @return {Array<number>} Horizontal offsets of the copies that intersect the target extent.
+ */
+export function getWorldOffsets(extent: Extent, targetExtent: Extent, worldWidth?: number): Array<number>;
+/**
  * An array of numbers representing an extent: `[minx, miny, maxx, maxy]`.
  */
 export type Extent = Array<number>;

@@ -44,6 +44,12 @@ declare class CanvasImageLayerRenderer extends CanvasLayerRenderer<import("../..
      * @override
      */
     override renderFrame(frameState: import("../../Map.js").FrameState, target: HTMLElement): HTMLElement;
+    /**
+     * @param {import("../../Map.js").FrameState} frameState Frame state.
+     * @return {number|undefined} The world width, or `undefined` if the source does not wrap.
+     * @protected
+     */
+    protected getWorldWidth(frameState: import("../../Map.js").FrameState): number | undefined;
 }
 import CanvasLayerRenderer from './Layer.js';
 //# sourceMappingURL=ImageLayer.d.ts.map

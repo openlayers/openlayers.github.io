@@ -161,7 +161,7 @@
         
         <div class="tag-source">
             <a href="https://github.com/openlayers/openlayers/blob/main/src/ol/source/Image.js">source/Image.js</a>,
-            <a href="https://github.com/openlayers/openlayers/blob/main/src/ol/source/Image.js#L105">line 105</a>
+            <a href="https://github.com/openlayers/openlayers/blob/main/src/ol/source/Image.js#L108">line 108</a>
         </div>
         
     </div>
@@ -350,6 +350,35 @@ loaders created with a <code>createLoader()</code> function (<a href="module-ol_
             <td  class="description last">
                 
                 <p>State.</p></td>
+        </tr>
+
+	
+
+        <tr class="">
+            
+                <td class="name"><code>wrapX</code></td>
+            
+
+            
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+                
+                    (defaults to false)
+                
+            
+            </td>
+
+            
+
+            <td  class="description last">
+                
+                <p>Whether to repeat the image in neighbouring worlds. The
+<code>loader</code> is then called with extents centered in the projection's extent, which may cross the
+antimeridian. The loader has to return an image that covers the whole requested extent.</p></td>
         </tr>
 
 	

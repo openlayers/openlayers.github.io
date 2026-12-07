@@ -45,7 +45,8 @@ export function calculateSourceExtentResolution(sourceProj: import("./proj/Proje
  * @param {number} gutter Gutter of the sources.
  * @param {boolean} [renderEdges] Render reprojection edges.
  * @param {boolean} [interpolate] Use linear interpolation when resampling.
- * @param {boolean} [drawSingle] Draw single source images directly without stitchContext.
+ * @param {boolean} [drawSingle] Draw the sources directly without stitchContext. All sources must be
+ * copies of one image, without gutter and clip extent.
  * @param {boolean} [clipExtent] Clip stitchContext to sourceExtent.
  * @return {HTMLCanvasElement|OffscreenCanvas} Canvas with reprojected data.
  */

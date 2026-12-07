@@ -3297,6 +3297,20 @@ function subtractExtents(base, subtract) {
 	}
 	return remainder;
 }
+/**
+* @param {Extent} extent Extent that repeats every world.
+* @param {Extent} targetExtent Extent to be covered.
+* @param {number} [worldWidth] World width, or `undefined` if the extent does not repeat.
+* @return {Array<number>} Horizontal offsets of the copies that intersect the target extent.
+*/
+function getWorldOffsets(extent, targetExtent, worldWidth) {
+	if (!worldWidth) return [0];
+	const start = Math.ceil((targetExtent[0] - extent[2]) / worldWidth);
+	const end = Math.floor((targetExtent[2] - extent[0]) / worldWidth);
+	const offsets = [];
+	for (let i = start; i <= end; ++i) offsets.push(i * worldWidth);
+	return offsets;
+}
 //#endregion
 //#region src/ol/string.js
 /**
@@ -23672,7 +23686,8 @@ function calculateSourceExtentResolution(sourceProj, targetProj, targetExtent, t
 * @param {number} gutter Gutter of the sources.
 * @param {boolean} [renderEdges] Render reprojection edges.
 * @param {boolean} [interpolate] Use linear interpolation when resampling.
-* @param {boolean} [drawSingle] Draw single source images directly without stitchContext.
+* @param {boolean} [drawSingle] Draw the sources directly without stitchContext. All sources must be
+* copies of one image, without gutter and clip extent.
 * @param {boolean} [clipExtent] Clip stitchContext to sourceExtent.
 * @return {HTMLCanvasElement|OffscreenCanvas} Canvas with reprojected data.
 */
@@ -23697,7 +23712,7 @@ function render$1(width, height, pixelRatio, sourceResolution, sourceExtent, tar
 	let stitchContext;
 	const stitchScale = pixelRatio / sourceResolution;
 	const inverseScale = (interpolate ? 1 : 1 + Math.pow(2, -24)) / stitchScale;
-	if (!drawSingle || sources.length !== 1 || gutter !== 0) {
+	if (!drawSingle) {
 		const stitchCtx = createCanvasContext2D(Math.round(getWidth(sourceDataExtent) * stitchScale), Math.round(getHeight(sourceDataExtent) * stitchScale), canvasPool$2);
 		stitchContext = stitchCtx;
 		if (!interpolate) stitchCtx.imageSmoothingEnabled = false;
@@ -23800,18 +23815,24 @@ function render$1(width, height, pixelRatio, sourceResolution, sourceExtent, tar
 		}
 		context.clip();
 		context.transform(affineCoefs[0], affineCoefs[2], affineCoefs[1], affineCoefs[3], u0, v0);
-		context.translate(sourceDataExtent[0] - sourceNumericalShiftX, sourceDataExtent[3] - sourceNumericalShiftY);
-		let image;
 		if (stitchContext) {
-			image = stitchContext.canvas;
+			context.translate(sourceDataExtent[0] - sourceNumericalShiftX, sourceDataExtent[3] - sourceNumericalShiftY);
 			context.scale(inverseScale, -inverseScale);
-		} else {
-			const source = sources[0];
-			const extent = source.extent;
-			image = source.image;
-			context.scale(getWidth(extent) / image.width, -getHeight(extent) / image.height);
+			context.drawImage(stitchContext.canvas, 0, 0);
+			context.restore();
+			return;
 		}
-		context.drawImage(image, 0, 0);
+		const minX = Math.min(source[0][0], source[1][0], source[2][0]);
+		const maxX = Math.max(source[0][0], source[1][0], source[2][0]);
+		for (const src of sources) {
+			const extent = src.extent;
+			if (extent[0] >= maxX || extent[2] <= minX) continue;
+			context.save();
+			context.translate(extent[0] - sourceNumericalShiftX, extent[3] - sourceNumericalShiftY);
+			context.scale(getWidth(extent) / src.image.width, -getHeight(extent) / src.image.height);
+			context.drawImage(src.image, 0, 0);
+			context.restore();
+		}
 		context.restore();
 	});
 	if (stitchContext) {
@@ -37462,6 +37483,7 @@ var CanvasImageLayerRenderer = class extends CanvasLayerRenderer {
 		const imageExtent = this.image.getExtent();
 		const img = this.image.getImage();
 		if (!img) return null;
+		if (this.getWorldWidth(frameState)) wrapXNearest(coordinate, frameState.viewState.projection, getCenter(imageExtent)[0]);
 		const imageRotation = this.renderedRotation;
 		if (imageRotation !== 0) {
 			const imageCenter = getCenter(imageExtent);
@@ -37503,7 +37525,6 @@ var CanvasImageLayerRenderer = class extends CanvasLayerRenderer {
 		const viewCenter = viewState.center;
 		const viewResolution = viewState.resolution;
 		const viewRotation = viewState.rotation;
-		const scaleX = pixelRatio * imageResolutionX / (viewResolution * imagePixelRatio);
 		const scaleY = pixelRatio * imageResolutionY / (viewResolution * imagePixelRatio);
 		this.prepareContainer(frameState, target);
 		const width = this.getCanvasContext().canvas.width;
@@ -37520,9 +37541,12 @@ var CanvasImageLayerRenderer = class extends CanvasLayerRenderer {
 		}
 		const img = image.getImage();
 		if (!img) return this.getContainerElement();
+		const worldWidth = this.getWorldWidth(frameState);
+		const imagePixelsPerUnitX = worldWidth ? img.width / getWidth(imageExtent) : imagePixelRatio / imageResolutionX;
+		const scaleX = pixelRatio / (viewResolution * imagePixelsPerUnitX);
 		let transform, dw, dh;
 		if (!sourceRotates) {
-			transform = compose(this.tempTransform, width / 2, height / 2, scaleX, scaleY, 0, imagePixelRatio * (imageExtent[0] - viewCenter[0]) / imageResolutionX, imagePixelRatio * (viewCenter[1] - imageExtent[3]) / imageResolutionY);
+			transform = compose(this.tempTransform, width / 2, height / 2, scaleX, scaleY, 0, imagePixelsPerUnitX * (imageExtent[0] - viewCenter[0]), imagePixelRatio * (viewCenter[1] - imageExtent[3]) / imageResolutionY);
 			dw = img.width * transform[0];
 			dh = img.height * transform[3];
 		} else {
@@ -37539,10 +37563,12 @@ var CanvasImageLayerRenderer = class extends CanvasLayerRenderer {
 		this.renderedResolution = imageResolutionY * pixelRatio / imagePixelRatio;
 		if (!imageSource?.getInterpolate() && (!sourceRotates || viewRotation === imageRotation)) context.imageSmoothingEnabled = false;
 		this.preRender(context, frameState);
-		if (render && dw >= .5 && dh >= .5) {
+		const offsets = render && dw >= .5 && dh >= .5 ? getWorldOffsets(imageExtent, frameState.extent, worldWidth) : [];
+		for (const offset of offsets) {
+			const offsetX = offset * pixelRatio / viewResolution;
 			const opacity = layerState.opacity;
 			if (!sourceRotates) {
-				const dx = transform[4];
+				const dx = transform[4] + offsetX;
 				const dy = transform[5];
 				if (opacity !== 1) {
 					context.save();
@@ -37553,7 +37579,7 @@ var CanvasImageLayerRenderer = class extends CanvasLayerRenderer {
 			} else {
 				context.save();
 				if (opacity !== 1) context.globalAlpha = opacity;
-				context.setTransform(transform[0], transform[1], transform[2], transform[3], transform[4], transform[5]);
+				context.setTransform(transform[0], transform[1], transform[2], transform[3], transform[4] + Math.cos(viewRotation) * offsetX, transform[5] + Math.sin(viewRotation) * offsetX);
 				context.drawImage(img, 0, 0);
 				context.restore();
 			}
@@ -37562,6 +37588,16 @@ var CanvasImageLayerRenderer = class extends CanvasLayerRenderer {
 		if (clipped) context.restore();
 		context.imageSmoothingEnabled = true;
 		return this.getContainerElement();
+	}
+	/**
+	* @param {import("../../Map.js").FrameState} frameState Frame state.
+	* @return {number|undefined} The world width, or `undefined` if the source does not wrap.
+	* @protected
+	*/
+	getWorldWidth(frameState) {
+		const projection = frameState.viewState.projection;
+		if (!this.getLayer().getSource()?.getWrapX() || !projection.canWrapX()) return;
+		return getWidth(projection.getExtent());
 	}
 };
 //#endregion
@@ -37709,8 +37745,9 @@ var ReprojImage = class extends ImageWrapper {
 	* @param {FunctionType} getImageFunction
 	*     Function returning source images (extent, resolution, pixelRatio).
 	* @param {boolean} interpolate Use linear interpolation when resampling.
+	* @param {boolean} [wrapX] Repeat the source image in neighbouring worlds of the source projection.
 	*/
-	constructor(sourceProj, targetProj, targetExtent, targetResolution, pixelRatio, getImageFunction, interpolate) {
+	constructor(sourceProj, targetProj, targetExtent, targetResolution, pixelRatio, getImageFunction, interpolate, wrapX) {
 		let maxSourceExtent = sourceProj.getExtent();
 		if (maxSourceExtent && sourceProj.canWrapX()) {
 			maxSourceExtent = maxSourceExtent.slice();
@@ -37741,6 +37778,16 @@ var ReprojImage = class extends ImageWrapper {
 		* @type {import("../extent.js").Extent}
 		*/
 		this.maxSourceExtent_ = maxSourceExtent;
+		/**
+		* @private
+		* @type {import("../extent.js").Extent}
+		*/
+		this.sourceExtent_ = sourceExtent;
+		/**
+		* @private
+		* @type {number|undefined}
+		*/
+		this.sourceWorldWidth_ = wrapX && sourceProj.canWrapX() ? getWidth(sourceProj.getExtent()) : void 0;
 		/**
 		* @private
 		* @type {!import("./Triangulation.js").default}
@@ -37815,10 +37862,17 @@ var ReprojImage = class extends ImageWrapper {
 			const height = getHeight(this.targetExtent_) / this.targetResolution_;
 			const image = sourceImage.getImage();
 			if (!image) return;
-			this.canvas_ = render$1(width, height, this.sourcePixelRatio_, fromResolutionLike(sourceImage.getResolution()), this.maxSourceExtent_, this.targetResolution_, this.targetExtent_, this.triangulation_, [{
-				extent: sourceImage.getExtent(),
+			const imageExtent = sourceImage.getExtent();
+			const sources = getWorldOffsets(imageExtent, this.sourceExtent_, this.sourceWorldWidth_).map((offset) => ({
+				extent: [
+					imageExtent[0] + offset,
+					imageExtent[1],
+					imageExtent[2] + offset,
+					imageExtent[3]
+				],
 				image
-			}], 0, void 0, this.interpolate_, true);
+			}));
+			this.canvas_ = render$1(width, height, this.sourcePixelRatio_, fromResolutionLike(sourceImage.getResolution()), this.maxSourceExtent_, this.targetResolution_, this.targetExtent_, this.triangulation_, sources, 0, void 0, this.interpolate_, true);
 		}
 		this.state = sourceState;
 		this.changed();
@@ -37926,6 +37980,9 @@ var ImageSourceEvent = class extends BaseEvent {
 * @property {import("../proj.js").ProjectionLike} [projection] Projection.
 * @property {Array<number>} [resolutions] Resolutions.
 * @property {import("./Source.js").State} [state] State.
+* @property {boolean} [wrapX=false] Whether to repeat the image in neighbouring worlds. The
+* `loader` is then called with extents centered in the projection's extent, which may cross the
+* antimeridian. The loader has to return an image that covers the whole requested extent.
 */
 /**
 * @classdesc
@@ -37942,6 +37999,7 @@ var ImageSource = class extends Source {
 			attributions: options.attributions,
 			projection: options.projection,
 			state: options.state,
+			wrapX: options.wrapX,
 			interpolate: options.interpolate !== void 0 ? options.interpolate : true
 		});
 		/***
@@ -38033,6 +38091,19 @@ var ImageSource = class extends Source {
 	* @return {import("../Image.js").default|null} Single image.
 	*/
 	getImage(extent, resolution, pixelRatio, projection) {
+		if (this.getWrapX() && projection?.canWrapX()) {
+			const worldWidth = getWidth(projection.getExtent());
+			const worldCenter = getCenter(projection.getExtent())[0];
+			const x = getCenter(extent)[0];
+			const wrappedX = x - Math.round((x - worldCenter) / worldWidth) * worldWidth;
+			const halfWidth = Math.min(getWidth(extent), worldWidth) / 2;
+			extent = [
+				wrappedX - halfWidth,
+				extent[1],
+				wrappedX + halfWidth,
+				extent[3]
+			];
+		}
 		const sourceProjection = this.getProjection();
 		if (!sourceProjection || !projection || equivalent$1(sourceProjection, projection)) {
 			if (sourceProjection) projection = sourceProjection;
@@ -38043,7 +38114,7 @@ var ImageSource = class extends Source {
 			this.reprojectedImage_.dispose();
 			this.reprojectedImage_ = null;
 		}
-		this.reprojectedImage_ = new ReprojImage(sourceProjection, projection, extent, resolution, pixelRatio, (extent, resolution, pixelRatio) => this.getImageInternal(extent, resolution, pixelRatio, sourceProjection), this.getInterpolate());
+		this.reprojectedImage_ = new ReprojImage(sourceProjection, projection, extent, resolution, pixelRatio, (extent, resolution, pixelRatio) => this.getImageInternal(extent, resolution, pixelRatio, sourceProjection), this.getInterpolate(), this.getWrapX());
 		this.reprojectedRevision_ = this.getRevision();
 		return this.reprojectedImage_;
 	}
@@ -74138,6 +74209,7 @@ function createLoader$3(options) {
 * linear interpolation is used when resampling.  Set to false to use the nearest neighbor instead.
 * @property {import("../proj.js").ProjectionLike} [projection] Projection. Default is the view projection.
 * @property {string} url Image URL.
+* @property {boolean} [wrapX=false] Whether to repeat the image in neighbouring worlds.
 */
 /**
 * @classdesc
@@ -74154,7 +74226,8 @@ var Static = class extends ImageSource {
 		super({
 			attributions: options.attributions,
 			interpolate: options.interpolate,
-			projection: options.projection
+			projection: options.projection,
+			wrapX: options.wrapX
 		});
 		/**
 		* @private
@@ -74203,8 +74276,10 @@ var Static = class extends ImageSource {
 	*/
 	getImageInternal(extent, resolution, pixelRatio, projection) {
 		const image = this.image;
-		if (image && intersects$1(extent, image.getExtent())) return image;
-		return null;
+		if (!image) return null;
+		const imageExtent = image.getExtent();
+		if (this.getWrapX() && projection?.canWrapX()) return getWorldOffsets(imageExtent, extent, getWidth(projection.getExtent())).length > 0 ? image : null;
+		return intersects$1(extent, imageExtent) ? image : null;
 	}
 	/**
 	* Return the URL used for this image source.
@@ -96329,6 +96404,10 @@ var CanvasVectorImageLayerRenderer = class extends CanvasImageLayerRenderer {
 		if (this.image) this.renderedPixelToCoordinateTransform_ = frameState.pixelToCoordinateTransform.slice();
 		return !this.getLayer().getSource()?.loading && !!this.image;
 	}
+	/**
+	* @override
+	*/
+	getWorldWidth() {}
 	/**
 	* Render events are dispatched by the vector renderer, but the frame state is
 	* needed for reading data with `getData()`.

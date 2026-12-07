@@ -39,6 +39,10 @@ declare class CanvasVectorImageLayerRenderer extends CanvasImageLayerRenderer {
     /**
      * @override
      */
+    override getWorldWidth(): undefined;
+    /**
+     * @override
+     */
     override postRender(): void;
     /**
      */

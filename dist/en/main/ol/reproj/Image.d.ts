@@ -18,8 +18,9 @@ declare class ReprojImage extends ImageWrapper {
      * @param {FunctionType} getImageFunction
      *     Function returning source images (extent, resolution, pixelRatio).
      * @param {boolean} interpolate Use linear interpolation when resampling.
+     * @param {boolean} [wrapX] Repeat the source image in neighbouring worlds of the source projection.
      */
-    constructor(sourceProj: import("../proj/Projection.js").default, targetProj: import("../proj/Projection.js").default, targetExtent: import("../extent.js").Extent, targetResolution: number, pixelRatio: number, getImageFunction: FunctionType, interpolate: boolean);
+    constructor(sourceProj: import("../proj/Projection.js").default, targetProj: import("../proj/Projection.js").default, targetExtent: import("../extent.js").Extent, targetResolution: number, pixelRatio: number, getImageFunction: FunctionType, interpolate: boolean, wrapX?: boolean);
     /**
      * @private
      * @type {import("../proj/Projection.js").default}
@@ -30,6 +31,16 @@ declare class ReprojImage extends ImageWrapper {
      * @type {import("../extent.js").Extent}
      */
     private maxSourceExtent_;
+    /**
+     * @private
+     * @type {import("../extent.js").Extent}
+     */
+    private sourceExtent_;
+    /**
+     * @private
+     * @type {number|undefined}
+     */
+    private sourceWorldWidth_;
     /**
      * @private
      * @type {!import("./Triangulation.js").default}
