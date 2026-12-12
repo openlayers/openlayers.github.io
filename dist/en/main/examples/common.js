@@ -21382,6 +21382,7 @@ var CompositeMapRenderer = class extends MapRenderer {
 		let mapContext;
 		if (isCanvas(mapCanvas)) {
 			mapContext = mapCanvas.getContext("2d");
+			mapContext.save();
 			mapContext.setTransform(1, 0, 0, 1, 0, 0);
 			mapContext.clearRect(0, 0, mapCanvas.width, mapCanvas.height);
 		}
@@ -21406,26 +21407,32 @@ var CompositeMapRenderer = class extends MapRenderer {
 		}
 		this.declutter(frameState, renderedLayerStates);
 		replaceChildren(this.element_, this.children_);
-		if (mapContext) for (const container of this.children_) {
-			const canvas = container.firstElementChild || container;
-			const backgroundColor = container.style.backgroundColor;
-			if (backgroundColor && (!isCanvas(canvas) || canvas.width > 0)) {
-				mapContext.fillStyle = backgroundColor;
-				mapContext.fillRect(0, 0, mapContext.canvas.width, mapContext.canvas.height);
-			}
-			if (!isCanvas(canvas) || canvas.width === 0) continue;
-			mapContext.save();
-			const opacity = container.style.opacity || canvas.style.opacity;
-			mapContext.globalAlpha = opacity === "" ? 1 : Number(opacity);
-			const transform = canvas.style.transform;
-			if (transform) mapContext.transform(...fromString$1(transform));
-			else {
-				const w = parseFloat(canvas.style.width) / canvas.width;
-				const h = parseFloat(canvas.style.height) / canvas.height;
-				mapContext.transform(w, 0, 0, h, 0, 0);
-			}
-			mapContext.drawImage(canvas, 0, 0);
+		if (mapContext) {
 			mapContext.restore();
+			for (const container of this.children_) {
+				const canvas = container.firstElementChild || container;
+				const backgroundColor = container.style.backgroundColor;
+				if (backgroundColor && (!isCanvas(canvas) || canvas.width > 0)) {
+					mapContext.save();
+					mapContext.setTransform(1, 0, 0, 1, 0, 0);
+					mapContext.fillStyle = backgroundColor;
+					mapContext.fillRect(0, 0, mapContext.canvas.width, mapContext.canvas.height);
+					mapContext.restore();
+				}
+				if (!isCanvas(canvas) || canvas.width === 0) continue;
+				mapContext.save();
+				const opacity = container.style.opacity || canvas.style.opacity;
+				mapContext.globalAlpha = opacity === "" ? 1 : Number(opacity);
+				const transform = canvas.style.transform;
+				if (transform) mapContext.transform(...fromString$1(transform));
+				else {
+					const w = parseFloat(canvas.style.width) / canvas.width;
+					const h = parseFloat(canvas.style.height) / canvas.height;
+					mapContext.transform(w, 0, 0, h, 0, 0);
+				}
+				mapContext.drawImage(canvas, 0, 0);
+				mapContext.restore();
+			}
 		}
 		this.dispatchRenderEvent(EventType_default.POSTCOMPOSE, frameState);
 		if (!this.renderedVisible_) {
