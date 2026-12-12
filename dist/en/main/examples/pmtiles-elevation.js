@@ -57,7 +57,7 @@ function elevation(xOffset, yOffset) {
 var dp = [
 	"*",
 	2,
-	["resolution"]
+	["tileResolution"]
 ];
 var z0x = [
 	"*",
