@@ -542,6 +542,7 @@ export type DatasetAttributes = {
     }>;
     "spatial:bbox": import("../extent.js").Extent;
     "spatial:shape": Array<number>;
+    "spatial:transform"?: Array<number>;
     "spatial:dimensions"?: Array<string>;
     "proj:wkt2"?: string;
     "proj:projjson"?: any;

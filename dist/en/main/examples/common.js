@@ -132888,7 +132888,7 @@ var GeoZarr = class extends DataTileSource {
 		);
 		const legacyOnly = !!multiscales && "tile_matrix_set" in multiscales && !hasMultiscaleLevels;
 		let hasTileSizes = false;
-		if (this.variable_ || !legacyOnly && (hasMultiscaleLevels || "spatial:bbox" in attributes || "bounds" in attributes)) hasTileSizes = await this.configureLevels_(attributes, cachedStore);
+		if (this.variable_ || !legacyOnly && (hasMultiscaleLevels || "spatial:bbox" in attributes || "spatial:transform" in attributes || "bounds" in attributes)) hasTileSizes = await this.configureLevels_(attributes, cachedStore);
 		if (!hasTileSizes && multiscales && "tile_matrix_set" in multiscales) {
 			const { tileGrid, projection } = getTileGridInfoFromLegacyAttributes(attributes);
 			this.tileGrid = tileGrid;
@@ -133299,6 +133299,7 @@ var GeoZarr = class extends DataTileSource {
 		const what = variable ? `variable "${variable}"` : `bands [${arrayNames.join(", ")}]`;
 		const consolidatedMetadata = this.consolidatedMetadata_ ? this.groupMetadata_(0) : null;
 		const multiscales = attributes["multiscales"];
+		const isLayout = Boolean(multiscales && Array.isArray(multiscales.layout));
 		/** @type {Array<{path: string, transform: Array<number>|undefined, shape: Array<number>|undefined}>} */
 		const rawLevels = [];
 		/** @type {string|null} */
@@ -133307,16 +133308,20 @@ var GeoZarr = class extends DataTileSource {
 			const path = dataset.path === "." || !dataset.path ? "" : String(dataset.path).replace(/\/+$/, "");
 			rawLevels.push({
 				path,
-				transform: dataset["spatial:transform"],
+				transform: dataset["spatial:transform"] || attributes["spatial:transform"],
 				shape: dataset["spatial:shape"]
 			});
 			if (!crsHint && typeof dataset["crs"] === "string") crsHint = dataset["crs"];
 		}
-		else if (multiscales && Array.isArray(multiscales.layout)) for (const entry of multiscales.layout) rawLevels.push({
-			path: String(entry.asset),
-			transform: void 0,
-			shape: entry["spatial:shape"]
-		});
+		else if (isLayout) for (const entry of multiscales.layout) {
+			const path = String(entry.asset);
+			const groupAttrs = consolidatedMetadata?.[path]?.attributes;
+			rawLevels.push({
+				path,
+				transform: entry["spatial:transform"] || groupAttrs?.["spatial:transform"] || attributes["spatial:transform"],
+				shape: entry["spatial:shape"] || groupAttrs?.["spatial:shape"]
+			});
+		}
 		else rawLevels.push({
 			path: "",
 			transform: attributes["spatial:transform"],
@@ -133365,12 +133370,27 @@ var GeoZarr = class extends DataTileSource {
 		let extent = attributes["spatial:bbox"] || attributes["bounds"];
 		let flipY = false;
 		let orientationKnown = false;
-		const transform0 = levels[0].transform;
-		if (extent && Array.isArray(transform0) && transform0.length >= 6 && transform0[4] !== 0) {
+		const transform0 = levels.find((l) => Array.isArray(l.transform))?.transform || meta?.attributes?.["spatial:transform"];
+		if (Array.isArray(transform0) && transform0.length >= 6 && transform0[4] !== 0) {
 			flipY = transform0[4] > 0;
 			orientationKnown = true;
-		} else if (extent && levels.every((l) => Array.isArray(l.shape))) orientationKnown = true;
-		else {
+			if (!extent && transform0[0] !== 0) {
+				const shapeY = levels[0].meta?.shape?.[row] ?? levels[0].shape?.[0];
+				const shapeX = levels[0].meta?.shape?.[col] ?? levels[0].shape?.[1];
+				if (shapeX !== void 0 && shapeY !== void 0) {
+					const x0 = transform0[2];
+					const x1 = x0 + transform0[0] * shapeX;
+					const y0 = transform0[5];
+					const y1 = y0 + transform0[4] * shapeY;
+					extent = [
+						Math.min(x0, x1),
+						Math.min(y0, y1),
+						Math.max(x0, x1),
+						Math.max(y0, y1)
+					];
+				}
+			}
+		} else if (extent && levels.every((l) => Array.isArray(l.shape))) {} else {
 			let coordLevel = levels[0];
 			for (const level of levels) if (level.meta && coordLevel.meta && level.meta.shape[col] < coordLevel.meta.shape[col]) coordLevel = level;
 			try {
@@ -133409,10 +133429,13 @@ var GeoZarr = class extends DataTileSource {
 			let resolution;
 			let rowResolution;
 			let origin;
-			if (Array.isArray(level.transform) && level.transform.length >= 6 && level.transform[4] < 0) {
-				resolution = level.transform[0];
-				rowResolution = -level.transform[4];
-				origin = [level.transform[2], level.transform[5]];
+			const hasTransform = Array.isArray(level.transform) && level.transform.length >= 6 && level.transform[0] > 0 && level.transform[4] !== 0;
+			if (!isLayout && hasTransform) {
+				const transform = level.transform;
+				resolution = transform[0];
+				rowResolution = Math.abs(transform[4]);
+				const levelShapeY = level.meta?.shape?.[row] ?? level.shape?.[0];
+				origin = [transform[2], transform[4] < 0 ? transform[5] : levelShapeY !== void 0 ? transform[5] + transform[4] * levelShapeY : extent[3]];
 			} else if (Array.isArray(level.shape)) {
 				resolution = extentWidth / level.shape[1];
 				rowResolution = extentHeight / level.shape[0];
@@ -133421,6 +133444,11 @@ var GeoZarr = class extends DataTileSource {
 				resolution = extentWidth / level.meta.shape[col];
 				rowResolution = extentHeight / level.meta.shape[row];
 				origin = [extent[0], extent[3]];
+			} else if (hasTransform) {
+				const transform = level.transform;
+				resolution = transform[0];
+				rowResolution = Math.abs(transform[4]);
+				origin = [transform[2], transform[4] < 0 ? transform[5] : extent[3]];
 			} else {
 				warn(`No resolution information for level "${level.path || "."}"`);
 				continue;
@@ -133508,6 +133536,7 @@ var GeoZarr = class extends DataTileSource {
 			let shapeY;
 			if (level.meta && Array.isArray(level.meta.shape)) shapeY = level.meta.shape[row];
 			else if (Array.isArray(level.shape)) shapeY = level.shape[0];
+			else if (level.rowResolution > 0) shapeY = Math.round(extentHeight / level.rowResolution);
 			this.levelRowInfo_[matrixIds[i]] = {
 				rowResolution: level.rowResolution,
 				shapeY,
@@ -133640,6 +133669,7 @@ function createCachedStore(store, groupBytes, consolidatedMetadata) {
 *   zarr_conventions: Array<{uuid: string}>,
 *   'spatial:bbox': import("../extent.js").Extent,
 *   'spatial:shape': Array<number>,
+*   'spatial:transform'?: Array<number>,
 *   'spatial:dimensions'?: Array<string>,
 *   'proj:wkt2'?: string,
 *   'proj:projjson'?: Object,
