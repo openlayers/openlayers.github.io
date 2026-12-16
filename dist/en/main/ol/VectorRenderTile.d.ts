@@ -60,12 +60,6 @@ declare class VectorRenderTile extends Tile {
      */
     loadingSourceTiles: number;
     /**
-     * @type {Object<string, ImageData>}
-     */
-    hitDetectionImageData: {
-        [x: string]: ImageData;
-    };
-    /**
      * @private
      * @type {!Object<string, ReplayState>}
      */

@@ -697,11 +697,6 @@ declare namespace ol {
             export { _ol_render_canvas$defaultTextBaseline as defaultTextBaseline };
             export { _ol_render_canvas$drawImageOrLabel as drawImageOrLabel };
             export { _ol_render_canvas$getTextDimensions as getTextDimensions };
-            export namespace hitdetect {
-                export { _ol_render_canvas_hitdetect$HIT_DETECT_RESOLUTION as HIT_DETECT_RESOLUTION };
-                export { _ol_render_canvas_hitdetect$createHitDetectionImageData as createHitDetectionImageData };
-                export { _ol_render_canvas_hitdetect$hitDetect as hitDetect };
-            }
             export { _ol_render_canvas$measureAndCacheTextWidth as measureAndCacheTextWidth };
             export { _ol_render_canvas$measureTextHeight as measureTextHeight };
             export { _ol_render_canvas$measureTextWidth as measureTextWidth };
@@ -1654,9 +1649,6 @@ import { defaultTextAlign as _ol_render_canvas$defaultTextAlign } from '../../ol
 import { defaultTextBaseline as _ol_render_canvas$defaultTextBaseline } from '../../ol/render/canvas.js';
 import { drawImageOrLabel as _ol_render_canvas$drawImageOrLabel } from '../../ol/render/canvas.js';
 import { getTextDimensions as _ol_render_canvas$getTextDimensions } from '../../ol/render/canvas.js';
-import { HIT_DETECT_RESOLUTION as _ol_render_canvas_hitdetect$HIT_DETECT_RESOLUTION } from '../../ol/render/canvas/hitdetect.js';
-import { createHitDetectionImageData as _ol_render_canvas_hitdetect$createHitDetectionImageData } from '../../ol/render/canvas/hitdetect.js';
-import { hitDetect as _ol_render_canvas_hitdetect$hitDetect } from '../../ol/render/canvas/hitdetect.js';
 import { measureAndCacheTextWidth as _ol_render_canvas$measureAndCacheTextWidth } from '../../ol/render/canvas.js';
 import { measureTextHeight as _ol_render_canvas$measureTextHeight } from '../../ol/render/canvas.js';
 import { measureTextWidth as _ol_render_canvas$measureTextWidth } from '../../ol/render/canvas.js';

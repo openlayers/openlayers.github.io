@@ -49,13 +49,6 @@ declare class LayerRenderer<LayerType extends import("../layer/Layer.js").defaul
      */
     protected updateStaleKeys(sourceKey: string): void;
     /**
-     * Asynchronous layer level hit detection.
-     * @param {import("../pixel.js").Pixel} pixel Pixel.
-     * @return {Promise<Array<import("../Feature.js").FeatureLike>>} Promise that resolves with
-     * an array of features.
-     */
-    getFeatures(pixel: import("../pixel.js").Pixel): Promise<Array<import("../Feature.js").FeatureLike>>;
-    /**
      * @param {import("../pixel.js").Pixel} pixel Pixel.
      * @return {Uint8ClampedArray|Uint8Array|Float32Array|DataView|null} Pixel data.
      */

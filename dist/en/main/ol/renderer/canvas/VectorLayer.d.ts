@@ -25,16 +25,6 @@ declare class CanvasVectorLayerRenderer extends CanvasLayerRenderer<import("../.
     private boundHandleStyleImageChange_;
     /**
      * @private
-     * @type {boolean}
-     */
-    private animatingOrInteracting_;
-    /**
-     * @private
-     * @type {ImageData|null}
-     */
-    private hitDetectionImageData_;
-    /**
-     * @private
      * @type {import("../../extent.js").Extent|null}
      */
     private clipExtent_;
@@ -45,11 +35,6 @@ declare class CanvasVectorLayerRenderer extends CanvasLayerRenderer<import("../.
      * @type {boolean}
      */
     private extendX_;
-    /**
-     * @private
-     * @type {Array<import("../../Feature.js").default>|null}
-     */
-    private renderedFeatures_;
     /**
      * @private
      * @type {number}
@@ -70,21 +55,6 @@ declare class CanvasVectorLayerRenderer extends CanvasLayerRenderer<import("../.
      * @type {import("../../extent.js").Extent}
      */
     private wrappedRenderedExtent_;
-    /**
-     * @private
-     * @type {number}
-     */
-    private renderedRotation_;
-    /**
-     * @private
-     * @type {import("../../coordinate.js").Coordinate|null}
-     */
-    private renderedCenter_;
-    /**
-     * @private
-     * @type {import("../../proj/Projection.js").default|null}
-     */
-    private renderedProjection_;
     /**
      * @private
      * @type {number}
@@ -145,14 +115,6 @@ declare class CanvasVectorLayerRenderer extends CanvasLayerRenderer<import("../.
      * @param {import("../../Map.js").FrameState} frameState Frame state.
      */
     renderDeclutter(frameState: import("../../Map.js").FrameState): void;
-    /**
-     * Asynchronous layer level hit detection.
-     * @param {import("../../pixel.js").Pixel} pixel Pixel.
-     * @return {Promise<Array<import("../../Feature.js").default>>} Promise
-     * that resolves with an array of features.
-     * @override
-     */
-    override getFeatures(pixel: import("../../pixel.js").Pixel): Promise<Array<import("../../Feature.js").default>>;
     /**
      * Handle changes in image style state.
      * @param {import("../../events/Event.js").default} event Image style change event.

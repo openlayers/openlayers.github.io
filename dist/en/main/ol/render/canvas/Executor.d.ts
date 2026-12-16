@@ -119,6 +119,11 @@ declare class Executor {
     private pixelCoordinates_;
     /**
      * @private
+     * @type {Array<number>}
+     */
+    private hitPixelCoordinates_;
+    /**
+     * @private
      * @type {number}
      */
     private viewRotation_;
@@ -243,6 +248,15 @@ declare class Executor {
      * @return {{label: import("../canvas.js").Label, anchorX: number, anchorY: number}} The text image and its anchor.
      */
     private drawLabelWithPointPlacement_;
+    /**
+     * Transforms coordinates for hit detection to the start of a reused array.
+     * @private
+     * @param {number} start Start index.
+     * @param {number} end End index.
+     * @param {import("../../transform.js").Transform} transform Transform.
+     * @return {number} End index of the transformed coordinates.
+     */
+    private transformHitCoordinates_;
     /**
      * @private
      * @param {CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D} context Context.

@@ -20,16 +20,6 @@ declare class CanvasVectorTileLayerRenderer extends CanvasTileLayerRenderer<impo
     private renderedLayerRevision_;
     /**
      * @private
-     * @type {import("../../transform.js").Transform|null}
-     */
-    private renderedPixelToCoordinateTransform_;
-    /**
-     * @private
-     * @type {number}
-     */
-    private renderedRotation_;
-    /**
-     * @private
      * @type {number}
      */
     private renderedOpacity_;

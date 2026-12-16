@@ -2,7 +2,7 @@ import { Dn as createXYZ, En as Source, Hn as Layer, L as FullScreen, Mn as Map,
 //#region examples/offscreen-canvas.js
 var worker = new Worker(new URL(
 	/* @vite-ignore */
-	"" + new URL("assets/offscreen-canvas.worker-VT42IDY-.js", import.meta.url).href,
+	"" + new URL("assets/offscreen-canvas.worker-uOfzLSPc.js", import.meta.url).href,
 	"" + import.meta.url
 ), { type: "module" });
 var container;
@@ -103,7 +103,7 @@ map.on("pointermove", function(evt) {
 	pointerOutside = false;
 	worker.postMessage({
 		action: "requestFeatures",
-		pixel: evt.pixel
+		coordinate: evt.coordinate
 	});
 });
 worker.addEventListener("message", (message) => {

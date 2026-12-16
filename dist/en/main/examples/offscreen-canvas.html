@@ -283,7 +283,7 @@ map.on(&#x27;pointermove&#x27;, function (evt) {
   pointerOutside &#x3D; false;
   worker.postMessage({
     action: &#x27;requestFeatures&#x27;,
-    pixel: evt.pixel,
+    coordinate: evt.coordinate,
   });
 });
 
@@ -527,16 +527,17 @@ worker.addEventListener(&#x27;message&#x27;, (event) &#x3D;&gt; {
     const layersInView &#x3D; layers.filter((l) &#x3D;&gt;
       inView(l.getLayerState(), frameState.viewState),
     );
-    const observables &#x3D; layersInView.map((l) &#x3D;&gt;
-      l.getFeatures(event.data.pixel),
-    );
-    Promise.all(observables).then((res) &#x3D;&gt; {
-      const features &#x3D; res.flat();
-      worker.postMessage({
-        action: &#x27;getFeatures&#x27;,
-        features: features.map((e) &#x3D;&gt; e.getProperties()),
-      });
+    const {coordinate} &#x3D; event.data;
+    const features &#x3D; [];
+    layersInView.forEach((l) &#x3D;&gt; {
+      const feature &#x3D; l
+        .getRenderer()
+        .forEachFeatureAtCoordinate(coordinate, frameState, 0, (f) &#x3D;&gt; f, []);
+      if (feature) {
+        features.push(feature.getProperties());
+      }
     });
+    worker.postMessage({action: &#x27;getFeatures&#x27;, features});
     return;
   }
 

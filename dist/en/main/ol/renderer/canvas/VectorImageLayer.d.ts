@@ -20,23 +20,6 @@ declare class CanvasVectorImageLayerRenderer extends CanvasImageLayerRenderer {
      */
     private layerImageRatio_;
     /**
-     * @private
-     * @type {import("../../transform.js").Transform}
-     */
-    private coordinateToVectorPixelTransform_;
-    /**
-     * @private
-     * @type {import("../../transform.js").Transform|null}
-     */
-    private renderedPixelToCoordinateTransform_;
-    /**
-     * Asynchronous layer level hit detection.
-     * @param {import("../../pixel.js").Pixel} pixel Pixel.
-     * @return {Promise<Array<import("../../Feature.js").default>>} Promise that resolves with an array of features.
-     * @override
-     */
-    override getFeatures(pixel: import("../../pixel.js").Pixel): Promise<Array<import("../../Feature.js").default>>;
-    /**
      * @override
      */
     override getWorldWidth(): undefined;
