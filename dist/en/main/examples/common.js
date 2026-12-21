@@ -40360,7 +40360,7 @@ var GeoJSON = class extends JSONFeature {
 	* @override
 	*/
 	readGeometryFromObject(object, options) {
-		return readGeometry$1(object, options);
+		return readGeometry$2(object, options);
 	}
 	/**
 	* @param {Object} object Object.
@@ -40474,7 +40474,7 @@ function readGeometryInternal(object, options) {
 * @param {import("./Feature.js").ReadOptions} [options] Read options.
 * @return {import("../geom/Geometry.js").default|null} Geometry.
 */
-function readGeometry$1(object, options) {
+function readGeometry$2(object, options) {
 	const geometryObject = readGeometryInternal(object, options);
 	if (!geometryObject) return null;
 	return createGeometry(geometryObject, options);
@@ -95672,6 +95672,30 @@ function readMultiPolygonGeometry$1(object, arcs) {
 	return new MultiPolygon$1(coordinates);
 }
 /**
+* Create a geometry from a TopoJSON geometry object.
+*
+* @param {TopoJSONGeometry} object TopoJSON object.
+* @param {Array<Array<import("../coordinate.js").Coordinate>>} arcs Array of arcs.
+* @param {Array<number>|null} scale Scale for each dimension.
+* @param {Array<number>|null} translate Translation for each dimension.
+* @return {import("../geom/Geometry.js").default|null} Geometry.
+*/
+function readGeometry$1(object, arcs, scale, translate) {
+	const type = object.type;
+	if (!type) return null;
+	if (type === "GeometryCollection") {
+		const geometries = [];
+		for (const member of object.geometries) {
+			const geometry = readGeometry$1(member, arcs, scale, translate);
+			if (geometry) geometries.push(geometry);
+		}
+		return new GeometryCollection$1(geometries);
+	}
+	const geometryReader = GEOMETRY_READERS$1[type];
+	if (type === "Point" || type === "MultiPoint") return geometryReader(object, scale, translate);
+	return geometryReader(object, arcs);
+}
+/**
 * Create features from a TopoJSON GeometryCollection object.
 *
 * @param {TopoJSONGeometryCollection} collection TopoJSON Geometry
@@ -95705,14 +95729,8 @@ function readFeaturesFromGeometryCollection(collection, arcs, scale, translate, 
 * @return {Feature} Feature.
 */
 function readFeatureFromGeometry(object, arcs, scale, translate, property, name, options) {
-	let geometry = null;
-	const type = object.type;
-	if (type) {
-		const geometryReader = GEOMETRY_READERS$1[type];
-		if (type === "Point" || type === "MultiPoint") geometry = geometryReader(object, scale, translate);
-		else geometry = geometryReader(object, arcs);
-		geometry = transformGeometryWithOptions(geometry, false, options);
-	}
+	let geometry = readGeometry$1(object, arcs, scale, translate);
+	if (geometry) geometry = transformGeometryWithOptions(geometry, false, options);
 	const feature = new Feature();
 	feature.setGeometry(geometry);
 	if (object.id !== void 0) feature.setId(object.id);
