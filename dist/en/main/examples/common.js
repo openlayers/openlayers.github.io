@@ -98241,6 +98241,8 @@ var SnapEvent = class extends BaseEvent {
 * @typedef {Object} Options
 * @property {import("../Collection.js").default<import("../Feature.js").default>} [features] Snap to these features. Either this option or source should be provided.
 * @property {import("../source/Vector.js").default} [source] Snap to features from this source. Either this option or features should be provided
+* @property {function(import("../Feature.js").default):boolean} [filter] A function that takes a {@link module:ol/Feature~Feature}
+* and returns `true` if the feature may be snapped to or `false` otherwise. It is called each time a snap is computed.
 * @property {boolean} [edge=true] Snap to edges.
 * @property {boolean} [vertex=true] Snap to vertices.
 * @property {boolean} [intersection=false] Snap to intersections between segments.
@@ -98461,6 +98463,11 @@ var Snap = class extends PointerInteraction {
 		* @private
 		*/
 		this.source_ = options.source ? options.source : null;
+		/**
+		* @private
+		* @type {function(import("../Feature.js").default):boolean}
+		*/
+		this.filter_ = options.filter ? options.filter : TRUE;
 		/**
 		* @private
 		* @type {boolean}
@@ -98752,7 +98759,7 @@ var Snap = class extends PointerInteraction {
 		const resolution = map.getView().getResolution();
 		if (resolution === void 0) return null;
 		const box = toUserExtent(buffer$1(boundingExtent([projectedCoordinate]), resolution * this.pixelTolerance_), projection);
-		const segments = this.rBush_.getInExtent(box);
+		const segments = this.rBush_.getInExtent(box).filter((segmentData) => this.filter_(segmentData.feature) && (!segmentData.intersectionFeature || this.filter_(segmentData.intersectionFeature)));
 		const segmentsLength = segments.length;
 		if (segmentsLength === 0) return null;
 		/** @type {import("../coordinate.js").Coordinate|undefined} */

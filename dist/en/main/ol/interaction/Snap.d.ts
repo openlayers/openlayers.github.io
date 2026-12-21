@@ -77,6 +77,10 @@ export type Options = {
         [x: string]: any;
     }>> | undefined;
     /**
+     * A function that takes a {@link module :ol/Feature~Feature}and returns `true` if the feature may be snapped to or `false` otherwise. It is called each time a snap is computed.
+     */
+    filter?: ((arg0: import("../Feature.js").default) => boolean) | undefined;
+    /**
      * Snap to edges.
      */
     edge?: boolean | undefined;
@@ -187,6 +191,11 @@ declare class Snap extends PointerInteraction {
      * @private
      */
     private source_;
+    /**
+     * @private
+     * @type {function(import("../Feature.js").default):boolean}
+     */
+    private filter_;
     /**
      * @private
      * @type {boolean}
