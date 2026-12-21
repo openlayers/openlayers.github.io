@@ -241,7 +241,7 @@
         
         <div class="tag-source">
             <a href="https://github.com/openlayers/openlayers/blob/main/src/ol/interaction/Modify.js">interaction/Modify.js</a>,
-            <a href="https://github.com/openlayers/openlayers/blob/main/src/ol/interaction/Modify.js#L100">line 100</a>
+            <a href="https://github.com/openlayers/openlayers/blob/main/src/ol/interaction/Modify.js#L96">line 96</a>
         </div>
         
     </div>
@@ -721,7 +721,7 @@ pointer coordinate when clicked within the <code>pixelTolerance</code>.</p>
 considered equal for vertex matching purposes. By default, all coordinate
 dimensions are compared. This is useful when features have mixed coordinate
 dimensions (e.g., XY and XYZ) but should still be treated as sharing vertices
-at the same 2D position.</p>
+at the same 2D position. The coordinates are in the view projection.</p>
                 
             </td>
         </tr>
@@ -773,6 +773,11 @@ at the same 2D position.</p>
 </dt>
 <dd class="">
     
+    <div class="description">
+        <p>A segment of a geometry, found when it is needed. For a circle, <code>start</code> is
+<code>CIRCLE_CENTER_INDEX</code> or <code>CIRCLE_CIRCUMFERENCE_INDEX</code>.</p>
+    </div>
+    
 
     
 <dl class="details">
@@ -796,29 +801,6 @@ at the same 2D position.</p>
 	</thead>
 
 	<tbody>
-	
-
-        <tr>
-            
-                <td class="name"><code>depth</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">Array.&lt;number></span>
-
- | undefined
-                
-            
-            </td>
-
-            <td class="description last">
-                <p>Depth.</p>
-                
-            </td>
-        </tr>
-
 	
 
         <tr>
@@ -869,7 +851,7 @@ at the same 2D position.</p>
 
         <tr>
             
-                <td class="name"><code>index</code></td>
+                <td class="name"><code>start</code></td>
             
 
             <td class="type">
@@ -877,13 +859,82 @@ at the same 2D position.</p>
                 
 <span class="param-type">number</span>
 
- | undefined
+
                 
             
             </td>
 
             <td class="description last">
-                <p>Index.</p>
+                <p>Flat offset of the first vertex.</p>
+                
+            </td>
+        </tr>
+
+	
+
+        <tr>
+            
+                <td class="name"><code>end</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+                
+            
+            </td>
+
+            <td class="description last">
+                <p>Flat offset of the second vertex.</p>
+                
+            </td>
+        </tr>
+
+	
+
+        <tr>
+            
+                <td class="name"><code>partStart</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+                
+            
+            </td>
+
+            <td class="description last">
+                <p>Flat offset where the line or ring starts.</p>
+                
+            </td>
+        </tr>
+
+	
+
+        <tr>
+            
+                <td class="name"><code>partEnd</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+                
+            
+            </td>
+
+            <td class="description last">
+                <p>Flat offset where the line or ring ends.</p>
                 
             </td>
         </tr>
@@ -906,7 +957,7 @@ at the same 2D position.</p>
             </td>
 
             <td class="description last">
-                <p>Segment.</p>
+                <p>Segment in the view projection.</p>
                 
             </td>
         </tr>
@@ -915,13 +966,13 @@ at the same 2D position.</p>
 
         <tr>
             
-                <td class="name"><code>featureSegments</code></td>
+                <td class="name"><code>circle</code></td>
             
 
             <td class="type">
             
                 
-<span class="param-type">Array&lt;<a href="module-ol_interaction_Modify.html#~SegmentData">SegmentData</a>></span>
+<span class="param-type"><a href="module-ol_geom_Circle-Circle.html">Circle</a></span>
 
  | undefined
                 
@@ -929,7 +980,7 @@ at the same 2D position.</p>
             </td>
 
             <td class="description last">
-                <p>FeatureSegments.</p>
+                <p>Circle in the view projection. Only set for the circumference.</p>
                 
             </td>
         </tr>
@@ -1046,29 +1097,6 @@ at the same 2D position.</p>
 
             <td class="description last">
                 <p>Left segment.</p>
-                
-            </td>
-        </tr>
-
-	
-
-        <tr>
-            
-                <td class="name"><code>index</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">number</span>
-
- | undefined
-                
-            
-            </td>
-
-            <td class="description last">
-                <p>Index.</p>
                 
             </td>
         </tr>

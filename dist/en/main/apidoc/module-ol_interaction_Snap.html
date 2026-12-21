@@ -606,7 +606,56 @@ coordinate representing a point.</p>
             </td>
 
             <td class="description last">
-                <p>Segment.</p>
+                <p>Segment, as stored in the geometry.</p>
+                
+            </td>
+        </tr>
+
+	
+
+        <tr>
+            
+                <td class="name"><code>viewSegment</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="module-ol_interaction_Snap.html#~Segment">Segment</a></span>
+
+
+                
+            
+            </td>
+
+            <td class="description last">
+                <p>Segment in the view projection.</p>
+                
+            </td>
+        </tr>
+
+	
+
+        <tr>
+            
+                <td class="name"><code>viewCircle</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="module-ol_geom_Circle-Circle.html">Circle</a></span>
+|
+
+<span class="param-type">null</span>
+
+ | undefined
+                
+            
+            </td>
+
+            <td class="description last">
+                <p>Circle in the view projection, if the geometry is one.</p>
                 
             </td>
         </tr>
@@ -658,7 +707,7 @@ coordinate representing a point.</p>
         
         <div class="tag-source">
             <a href="https://github.com/openlayers/openlayers/blob/main/src/ol/interaction/Snap.js">interaction/Snap.js</a>,
-            <a href="https://github.com/openlayers/openlayers/blob/main/src/ol/interaction/Snap.js#L47">line 47</a>
+            <a href="https://github.com/openlayers/openlayers/blob/main/src/ol/interaction/Snap.js#L46">line 46</a>
         </div>
         
     </div>
@@ -671,7 +720,8 @@ coordinate representing a point.</p>
 
     
     <div class="description">
-        <p>A function taking a <a href="module-ol_geom_Geometry-Geometry.html"><code>Geometry</code></a> as argument and returning an array of <a href="module-ol_interaction_Snap.html#~Segment"><code>Segment</code></a>s.</p>
+        <p>A function taking a <a href="module-ol_geom_Geometry-Geometry.html"><code>Geometry</code></a>, the view projection and the extent around the pointer
+as arguments and returning an array of <a href="module-ol_interaction_Snap.html#~Segment"><code>Segment</code></a>s. Segments outside the extent are ignored.</p>
     </div>
     
 

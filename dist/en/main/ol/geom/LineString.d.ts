@@ -119,6 +119,12 @@ declare class LineString extends SimpleGeometry {
      * @override
      */
     override setCoordinates(coordinates: Array<import("../coordinate.js").Coordinate>, layout?: import("./Geometry.js").GeometryLayout): void;
+    /**
+     * @protected
+     * @return {Array<number>} Ends.
+     * @override
+     */
+    protected override getSegmentEnds(): Array<number>;
 }
 import SimpleGeometry from './SimpleGeometry.js';
 //# sourceMappingURL=LineString.d.ts.map

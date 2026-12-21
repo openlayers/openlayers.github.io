@@ -450,6 +450,11 @@ declare namespace ol {
             namespace reverse {
                 export { _ol_geom_flat_reverse$coordinates as coordinates };
             }
+            namespace segmentindex {
+                export { _ol_geom_flat_segmentindex$buildSegmentIndex as buildSegmentIndex };
+                export { _ol_geom_flat_segmentindex$forEachSegmentInExtent as forEachSegmentInExtent };
+                export { _ol_geom_flat_segmentindex$shiftEnds as shiftEnds };
+            }
             namespace segments {
                 export { _ol_geom_flat_segments$forEach as forEach };
                 export { _ol_geom_flat_segments$getIntersectionPoint as getIntersectionPoint };
@@ -613,6 +618,7 @@ declare namespace ol {
         export { _ol_proj$fromLonLat as fromLonLat };
         export { _ol_proj$fromUserCoordinate as fromUserCoordinate };
         export { _ol_proj$fromUserExtent as fromUserExtent };
+        export { _ol_proj$fromUserGeometry as fromUserGeometry };
         export { _ol_proj$fromUserResolution as fromUserResolution };
         export { _ol_proj$get as get };
         export { _ol_proj$getPointResolution as getPointResolution };
@@ -642,6 +648,7 @@ declare namespace ol {
         export { _ol_proj$toLonLat as toLonLat };
         export { _ol_proj$toUserCoordinate as toUserCoordinate };
         export { _ol_proj$toUserExtent as toUserExtent };
+        export { _ol_proj$toUserGeometry as toUserGeometry };
         export { _ol_proj$toUserResolution as toUserResolution };
         export { _ol_proj$transform as transform };
         export { _ol_proj$transformExtent as transformExtent };
@@ -1452,6 +1459,9 @@ import { linearRingssAreOriented as _ol_geom_flat_orient$linearRingssAreOriented
 import { orientLinearRings as _ol_geom_flat_orient$orientLinearRings } from '../../ol/geom/flat/orient.js';
 import { orientLinearRingsArray as _ol_geom_flat_orient$orientLinearRingsArray } from '../../ol/geom/flat/orient.js';
 import { coordinates as _ol_geom_flat_reverse$coordinates } from '../../ol/geom/flat/reverse.js';
+import { buildSegmentIndex as _ol_geom_flat_segmentindex$buildSegmentIndex } from '../../ol/geom/flat/segmentindex.js';
+import { forEachSegmentInExtent as _ol_geom_flat_segmentindex$forEachSegmentInExtent } from '../../ol/geom/flat/segmentindex.js';
+import { shiftEnds as _ol_geom_flat_segmentindex$shiftEnds } from '../../ol/geom/flat/segmentindex.js';
 import { forEach as _ol_geom_flat_segments$forEach } from '../../ol/geom/flat/segments.js';
 import { getIntersectionPoint as _ol_geom_flat_segments$getIntersectionPoint } from '../../ol/geom/flat/segments.js';
 import { douglasPeucker as _ol_geom_flat_simplify$douglasPeucker } from '../../ol/geom/flat/simplify.js';
@@ -1578,6 +1588,7 @@ import { equivalent as _ol_proj$equivalent } from '../../ol/proj.js';
 import { fromLonLat as _ol_proj$fromLonLat } from '../../ol/proj.js';
 import { fromUserCoordinate as _ol_proj$fromUserCoordinate } from '../../ol/proj.js';
 import { fromUserExtent as _ol_proj$fromUserExtent } from '../../ol/proj.js';
+import { fromUserGeometry as _ol_proj$fromUserGeometry } from '../../ol/proj.js';
 import { fromUserResolution as _ol_proj$fromUserResolution } from '../../ol/proj.js';
 import { get as _ol_proj$get } from '../../ol/proj.js';
 import { getPointResolution as _ol_proj$getPointResolution } from '../../ol/proj.js';
@@ -1603,6 +1614,7 @@ import { setUserProjection as _ol_proj$setUserProjection } from '../../ol/proj.j
 import { toLonLat as _ol_proj$toLonLat } from '../../ol/proj.js';
 import { toUserCoordinate as _ol_proj$toUserCoordinate } from '../../ol/proj.js';
 import { toUserExtent as _ol_proj$toUserExtent } from '../../ol/proj.js';
+import { toUserGeometry as _ol_proj$toUserGeometry } from '../../ol/proj.js';
 import { toUserResolution as _ol_proj$toUserResolution } from '../../ol/proj.js';
 import { transform as _ol_proj$transform } from '../../ol/proj.js';
 import { transformExtent as _ol_proj$transformExtent } from '../../ol/proj.js';

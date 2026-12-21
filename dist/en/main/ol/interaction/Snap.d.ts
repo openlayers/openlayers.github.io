@@ -16,14 +16,23 @@ export type SegmentData = {
         [x: string]: any;
     }> | undefined;
     /**
-     * Segment.
+     * Segment, as stored in the geometry.
      */
     segment: Segment;
+    /**
+     * Segment in the view projection.
+     */
+    viewSegment: Segment;
+    /**
+     * Circle in the view projection, if the geometry is one.
+     */
+    viewCircle?: import("../geom/Circle.js").default | null | undefined;
 };
 /**
- * A function taking a {@link module :ol/geom/Geometry~Geometry} as argument and returning an array of {@link Segment}s.
+ * A function taking a {@link module :ol/geom/Geometry~Geometry}, the view projection and the extent around the pointer
+ * as arguments and returning an array of {@link Segment}s. Segments outside the extent are ignored.
  */
-export type Segmenter<GeometryType extends import("../geom/Geometry.js").default = import("../geom/Geometry.js").default> = (geometry: GeometryType, projection?: import("../proj/Projection.js").default) => Array<Segment>;
+export type Segmenter<GeometryType extends import("../geom/Geometry.js").default = import("../geom/Geometry.js").default> = (geometry: GeometryType, projection?: import("../proj/Projection.js").default, extent?: import("../extent.js").Extent) => Array<Segment>;
 /**
  * Each segmenter specified here will override the default segmenter for the
  * corresponding geometry type. To exclude all geometries of a specific geometry type from being snapped to,
@@ -217,41 +226,21 @@ declare class Snap extends PointerInteraction {
      */
     private features_;
     /**
-     * @type {Array<import("../events.js").EventsKey>}
-     * @private
-     */
-    private featuresListenerKeys_;
-    /**
-     * @type {Object<string, import("../events.js").EventsKey>}
-     * @private
-     */
-    private featureChangeListenerKeys_;
-    /**
-     * Extents are preserved so indexed segment can be quickly removed
-     * when its feature geometry changes
-     * @type {Object<string, import("../extent.js").Extent>}
-     * @private
-     */
-    private indexedFeaturesExtents_;
-    /**
-     * If a feature geometry changes while a pointer drag|move event occurs, the
-     * feature doesn't get updated right away.  It will be at the next 'pointerup'
-     * event fired.
-     * @type {!Object<string, import("../Feature.js").default>}
-     * @private
-     */
-    private pendingFeatures_;
-    /**
      * @type {number}
      * @private
      */
     private pixelTolerance_;
     /**
-     * Segment RTree for each layer
-     * @type {import("../structs/RBush.js").default<SegmentData>}
+     * Geometries as they were at pointer down, during a down/up sequence.
+     * @type {Object<string, import("../geom/Geometry.js").default>|null}
      * @private
      */
-    private rBush_;
+    private snapshots_;
+    /**
+     * @type {boolean}
+     * @private
+     */
+    private snapshotting_;
     /**
      * Holds information about the last snapped state.
      * @type {SnappedInfo|null}
@@ -264,18 +253,32 @@ declare class Snap extends PointerInteraction {
      */
     private segmenters_;
     /**
-     * Add a feature to the collection of features that we may snap to.
+     * Does nothing. Snap uses the features of its `source` or `features` option.
      * @param {import("../Feature.js").default} feature Feature.
-     * @param {boolean} [register] Whether to listen to the feature change or not
-     *     Defaults to `true`.
      * @api
+     * @deprecated Add the feature to the `features` collection or `source` instead.
      */
-    addFeature(feature: import("../Feature.js").default, register?: boolean): void;
+    addFeature(feature: import("../Feature.js").default): void;
     /**
-     * @return {import("../Collection.js").default<import("../Feature.js").default>|Array<import("../Feature.js").default>} Features.
+     * Does nothing. Snap uses the features of its `source` or `features` option.
+     * @param {import("../Feature.js").default} feature Feature
+     * @api
+     * @deprecated Remove the feature from the `features` collection or `source` instead.
+     */
+    removeFeature(feature: import("../Feature.js").default): void;
+    /**
+     * @param {import("../extent.js").Extent} extent Extent.
+     * @return {Array<import("../Feature.js").default>} Features.
      * @private
      */
-    private getFeatures_;
+    private getFeaturesInExtent_;
+    /**
+     * @param {import("../extent.js").Extent} extent Extent.
+     * @param {import("../proj/Projection.js").default} projection Projection.
+     * @return {Array<SegmentData>} Segments.
+     * @private
+     */
+    private getSegments_;
     /**
      * Checks if two snap data sets are equal.
      * Compares the segment and the feature.
@@ -287,48 +290,12 @@ declare class Snap extends PointerInteraction {
      */
     private areSnapDataEqual_;
     /**
-     * @param {import("../source/Vector.js").VectorSourceEvent|import("../Collection.js").CollectionEvent<import("../Feature.js").default>} evt Event.
-     * @private
-     */
-    private handleFeatureAdd_;
-    /**
-     * @param {import("../source/Vector.js").VectorSourceEvent|import("../Collection.js").CollectionEvent<import("../Feature.js").default>} evt Event.
-     * @private
-     */
-    private handleFeatureRemove_;
-    /**
-     * @param {import("../events/Event.js").default} evt Event.
-     * @private
-     */
-    private handleFeatureChange_;
-    /**
-     * Remove a feature from the collection of features that we may snap to.
-     * @param {import("../Feature.js").default} feature Feature
-     * @param {boolean} [unlisten] Whether to unlisten to the feature change
-     *     or not. Defaults to `true`.
-     * @api
-     */
-    removeFeature(feature: import("../Feature.js").default, unlisten?: boolean): void;
-    /**
-     * Remove the interaction from its current map and attach it to the new map.
-     * Subclasses may set up event handlers to get notified about changes to
-     * the map here.
-     * @param {import("../Map.js").default} map Map.
-     * @override
-     */
-    override setMap(map: import("../Map.js").default): void;
-    /**
      * @param {import("../pixel.js").Pixel} pixel Pixel
      * @param {import("../coordinate.js").Coordinate} pixelCoordinate Coordinate
      * @param {import("../Map.js").default} map Map.
      * @return {SnappedInfo|null} Snap result
      */
     snapTo(pixel: import("../pixel.js").Pixel, pixelCoordinate: import("../coordinate.js").Coordinate, map: import("../Map.js").default): SnappedInfo | null;
-    /**
-     * @param {import("../Feature.js").default} feature Feature
-     * @private
-     */
-    private updateFeature_;
 }
 import { SnapEvent } from '../events/SnapEvent.js';
 import PointerInteraction from './Pointer.js';

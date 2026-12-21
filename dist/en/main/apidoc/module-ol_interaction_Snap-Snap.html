@@ -176,7 +176,7 @@ map.addInteraction(snap);</code></pre></div>
         
         <div class="tag-source">
             <a href="https://github.com/openlayers/openlayers/blob/main/src/ol/interaction/Snap.js">interaction/Snap.js</a>,
-            <a href="https://github.com/openlayers/openlayers/blob/main/src/ol/interaction/Snap.js#L326">line 326</a>
+            <a href="https://github.com/openlayers/openlayers/blob/main/src/ol/interaction/Snap.js#L255">line 255</a>
         </div>
         
     </div>
@@ -625,7 +625,7 @@ following segmenters are used:</p>
         <div class="anchor" id="addFeature">
         </div>
         <h4 class="name">
-            addFeature<span class="signature">(feature, <span class="optional">register</span>)</span>
+            addFeature<span class="signature">(feature)</span>
             
             
 
@@ -633,7 +633,7 @@ following segmenters are used:</p>
         
         <div class="tag-source">
             <a href="https://github.com/openlayers/openlayers/blob/main/src/ol/interaction/Snap.js">interaction/Snap.js</a>,
-            <a href="https://github.com/openlayers/openlayers/blob/main/src/ol/interaction/Snap.js#L458">line 458</a>
+            <a href="https://github.com/openlayers/openlayers/blob/main/src/ol/interaction/Snap.js#L363">line 363</a>
         </div>
         
     </div>
@@ -646,7 +646,7 @@ following segmenters are used:</p>
 
     
     <div class="description">
-        <p>Add a feature to the collection of features that we may snap to.</p>
+        <p>Does nothing. Snap uses the features of its <code>source</code> or <code>features</code> option.</p>
     </div>
     
 
@@ -698,32 +698,6 @@ following segmenters are used:</p>
         </tr>
 
 	
-
-        <tr class="">
-            
-                <td class="name"><code>register</code></td>
-            
-
-            
-            <td class="type">
-            
-                
-<span class="param-type">boolean</span>
-
- | undefined
-                
-            
-            </td>
-
-            
-
-            <td  class="description last">
-                
-                <p>Whether to listen to the feature change or not
-    Defaults to <code>true</code>.</p></td>
-        </tr>
-
-	
 	</tbody>
 </table>
     
@@ -737,6 +711,8 @@ following segmenters are used:</p>
     
     
 
+    
+        <dt class="important tag-deprecated">Deprecated</dt><dd><ul class="dummy"><li>Add the feature to the `features` collection or `source` instead.</li><ul></dd>
     
     
     
@@ -1702,7 +1678,7 @@ Revision.
         
         <div class="tag-source">
             <a href="https://github.com/openlayers/openlayers/blob/main/src/ol/interaction/Snap.js">interaction/Snap.js</a>,
-            <a href="https://github.com/openlayers/openlayers/blob/main/src/ol/interaction/Snap.js#L593">line 593</a>
+            <a href="https://github.com/openlayers/openlayers/blob/main/src/ol/interaction/Snap.js#L500">line 500</a>
         </div>
         
     </div>
@@ -2159,7 +2135,7 @@ Unique key for the listener. If
         <div class="anchor" id="removeFeature">
         </div>
         <h4 class="name">
-            removeFeature<span class="signature">(feature, <span class="optional">unlisten</span>)</span>
+            removeFeature<span class="signature">(feature)</span>
             
             
 
@@ -2167,7 +2143,7 @@ Unique key for the listener. If
         
         <div class="tag-source">
             <a href="https://github.com/openlayers/openlayers/blob/main/src/ol/interaction/Snap.js">interaction/Snap.js</a>,
-            <a href="https://github.com/openlayers/openlayers/blob/main/src/ol/interaction/Snap.js#L705">line 705</a>
+            <a href="https://github.com/openlayers/openlayers/blob/main/src/ol/interaction/Snap.js#L375">line 375</a>
         </div>
         
     </div>
@@ -2180,7 +2156,7 @@ Unique key for the listener. If
 
     
     <div class="description">
-        <p>Remove a feature from the collection of features that we may snap to.</p>
+        <p>Does nothing. Snap uses the features of its <code>source</code> or <code>features</code> option.</p>
     </div>
     
 
@@ -2232,32 +2208,6 @@ Unique key for the listener. If
         </tr>
 
 	
-
-        <tr class="">
-            
-                <td class="name"><code>unlisten</code></td>
-            
-
-            
-            <td class="type">
-            
-                
-<span class="param-type">boolean</span>
-
- | undefined
-                
-            
-            </td>
-
-            
-
-            <td  class="description last">
-                
-                <p>Whether to unlisten to the feature change
-    or not. Defaults to <code>true</code>.</p></td>
-        </tr>
-
-	
 	</tbody>
 </table>
     
@@ -2271,6 +2221,8 @@ Unique key for the listener. If
     
     
 
+    
+        <dt class="important tag-deprecated">Deprecated</dt><dd><ul class="dummy"><li>Remove the feature from the `features` collection or `source` instead.</li><ul></dd>
     
     
     

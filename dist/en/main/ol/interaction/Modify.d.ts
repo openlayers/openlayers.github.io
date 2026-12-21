@@ -1,4 +1,94 @@
 /**
+ * A segment of a geometry, found when it is needed. For a circle, `start` is
+ * {@link CIRCLE_CENTER_INDEX} or {@link CIRCLE_CIRCUMFERENCE_INDEX}.
+ * @typedef {Object} SegmentData
+ * @property {Feature} feature Feature.
+ * @property {import("../geom/SimpleGeometry.js").default} geometry Geometry.
+ * @property {number} start Flat offset of the first vertex.
+ * @property {number} end Flat offset of the second vertex.
+ * @property {number} partStart Flat offset where the line or ring starts.
+ * @property {number} partEnd Flat offset where the line or ring ends.
+ * @property {Array<Array<number>>} segment Segment in the view projection.
+ * @property {Circle} [circle] Circle in the view projection. Only set for the circumference.
+ */
+/**
+ * A function that takes a {@link module:ol/Feature~Feature} and  returns `true` if
+ * the feature may be modified or `false` otherwise.
+ * @typedef {function(Feature):boolean} FilterFunction
+ */
+/**
+ * @typedef {[SegmentData, number]} DragSegment
+ */
+/**
+ * @typedef {Object} SegmentsByFeature
+ * @property {SegmentData} [right] Right segment.
+ * @property {SegmentData} [left] Left segment.
+ */
+/**
+ * @typedef {Object} Options
+ * @property {import("../events/condition.js").Condition} [condition] A function that
+ * takes a {@link module:ol/MapBrowserEvent~MapBrowserEvent} and returns a
+ * boolean to indicate whether that event will be considered to add or move a
+ * vertex to the sketch. Default is
+ * {@link module:ol/events/condition.primaryAction}.
+ * @property {import("../events/condition.js").Condition} [deleteCondition] A function
+ * that takes a {@link module:ol/MapBrowserEvent~MapBrowserEvent} and returns a
+ * boolean to indicate whether that event should be handled. By default,
+ * {@link module:ol/events/condition.singleClick} with
+ * {@link module:ol/events/condition.altKeyOnly} results in a vertex deletion.
+ * This combination is handled by wrapping the two condition checks in a single function:
+ * ```js
+ * import { altKeyOnly, singleClick } from 'ol/events/condition.js';
+ *
+ * function (event) {
+ *   return altKeyOnly(event) && singleClick(event)
+ * }
+ * ```
+ * @property {import("../events/condition.js").Condition} [insertVertexCondition] A
+ * function that takes a {@link module:ol/MapBrowserEvent~MapBrowserEvent} and
+ * returns a boolean to indicate whether a new vertex should be added to the sketch
+ * features. Default is {@link module:ol/events/condition.always}.
+ * @property {number} [pixelTolerance=10] Pixel tolerance for considering the
+ * pointer close enough to a segment or vertex for editing.
+ * @property {import("../style/Style.js").StyleLike|import("../style/flat.js").FlatStyleLike} [style]
+ * Style used for the modification point or vertex. For linestrings and polygons, this will
+ * be the affected vertex, for circles a point along the circle, and for points the actual
+ * point. If not configured, the default edit style is used (see {@link module:ol/style/Style~Style}).
+ * When using a style function, the point feature passed to the function will have an `existing` property -
+ * indicating whether there is an existing vertex underneath or not, a `features`
+ * property - an array whose entries are the features that are being modified, and a `geometries`
+ * property - an array whose entries are the geometries that are being modified. Both arrays are
+ * in the same order. The `geometries` are only useful when modifying geometry collections, where
+ * the geometry will be the particular geometry from the collection that is being modified.
+ * @property {VectorSource} [source] The vector source with
+ * features to modify.  If a vector source is not provided, a feature collection
+ * must be provided with the `features` option.
+ * @property {boolean|import("../layer/BaseVector.js").default<any, any, any>} [hitDetection] When configured, point
+ * features will be considered for modification based on their visual appearance, instead of being within
+ * the `pixelTolerance` from the pointer location. When a {@link module:ol/layer/BaseVector~BaseVectorLayer} is
+ * provided, only the rendered representation of the features on that layer will be considered.
+ * @property {Collection<Feature>} [features]
+ * The features the interaction works on.  If a feature collection is not
+ * provided, a vector source must be provided with the `source` option.
+ * @property {FilterFunction} [filter] A function that takes a {@link module:ol/Feature~Feature}
+ * and returns `true` if the feature may be modified or `false` otherwise.
+ * @property {boolean|import("../events/condition.js").Condition} [trace=false] Trace a portion of another geometry.
+ * Tracing starts when two neighboring vertices are dragged onto a trace target, without any other modification in between..
+ * @property {VectorSource} [traceSource] Source for features to trace.  If tracing is active and a `traceSource` is
+ * not provided, the interaction's `source` will be used.  Tracing requires that the interaction is configured with
+ * either a `traceSource` or a `source`.
+ * @property {boolean} [wrapX=false] Wrap the world horizontally on the sketch
+ * overlay.
+ * @property {boolean} [snapToPointer=!hitDetection] The vertex, point or segment being modified snaps to the
+ * pointer coordinate when clicked within the `pixelTolerance`.
+ * @property {function(import("../coordinate.js").Coordinate, import("../coordinate.js").Coordinate): boolean} [sharedVerticesEqual]
+ * A function that takes two coordinates and returns whether they should be
+ * considered equal for vertex matching purposes. By default, all coordinate
+ * dimensions are compared. This is useful when features have mixed coordinate
+ * dimensions (e.g., XY and XYZ) but should still be treated as sharing vertices
+ * at the same 2D position. The coordinates are in the view projection.
+ */
+/**
  * @classdesc
  * Events emitted by {@link module:ol/interaction/Modify~Modify} instances are
  * instances of this type.
@@ -26,11 +116,11 @@ export class ModifyEvent extends Event {
     mapBrowserEvent: import("../MapBrowserEvent.js").default | null;
 }
 export default Modify;
+/**
+ * A segment of a geometry, found when it is needed. For a circle, `start` is
+ * {@link CIRCLE_CENTER_INDEX} or {@link CIRCLE_CIRCUMFERENCE_INDEX}.
+ */
 export type SegmentData = {
-    /**
-     * Depth.
-     */
-    depth?: number[] | undefined;
     /**
      * Feature.
      */
@@ -40,17 +130,29 @@ export type SegmentData = {
      */
     geometry: import("../geom/SimpleGeometry.js").default;
     /**
-     * Index.
+     * Flat offset of the first vertex.
      */
-    index?: number | undefined;
+    start: number;
     /**
-     * Segment.
+     * Flat offset of the second vertex.
+     */
+    end: number;
+    /**
+     * Flat offset where the line or ring starts.
+     */
+    partStart: number;
+    /**
+     * Flat offset where the line or ring ends.
+     */
+    partEnd: number;
+    /**
+     * Segment in the view projection.
      */
     segment: Array<Array<number>>;
     /**
-     * FeatureSegments.
+     * Circle in the view projection. Only set for the circumference.
      */
-    featureSegments?: SegmentData[] | undefined;
+    circle?: Circle | undefined;
 };
 /**
  * A function that takes a {@link module :ol/Feature~Feature} and  returns `true` if
@@ -67,10 +169,6 @@ export type SegmentsByFeature = {
      * Left segment.
      */
     left?: SegmentData | undefined;
-    /**
-     * Index.
-     */
-    index?: number | undefined;
 };
 export type Options = {
     /**
@@ -175,7 +273,7 @@ export type Options = {
      * considered equal for vertex matching purposes. By default, all coordinate
      * dimensions are compared. This is useful when features have mixed coordinate
      * dimensions (e.g., XY and XYZ) but should still be treated as sharing vertices
-     * at the same 2D position.
+     * at the same 2D position. The coordinates are in the view projection.
      */
     sharedVerticesEqual?: ((arg0: import("../coordinate.js").Coordinate, arg1: import("../coordinate.js").Coordinate) => boolean) | undefined;
 };
@@ -246,13 +344,6 @@ declare class Modify extends PointerInteraction {
      * @private
      */
     private handleExternalCollectionRemove_;
-    /**
-     * Listener for features in external source or features collection.  Ensures the feature filter
-     * is re-run and segment data is updated.
-     * @param {import("../events/Event.js").default | import("../Object.js").ObjectEvent} evt Event.
-     * @private
-     */
-    private handleFeatureChange_;
     /***
      * @type {ModifyOnSignature<import("../events.js").EventsKey>}
      */
@@ -293,12 +384,25 @@ declare class Modify extends PointerInteraction {
      */
     private vertexFeature_;
     /**
+     * Coordinate of the editing vertex in the view projection.
+     * @type {import("../coordinate.js").Coordinate}
+     * @private
+     */
+    private vertex_;
+    /**
      * Segments intersecting {@link this.vertexFeature_} by segment uid.
      * @type {Object<string, boolean>|null}
      * @private
      */
     private vertexSegments_;
     /**
+     * Coordinate of the current pointer event in the view projection.
+     * @type {import("../coordinate.js").Coordinate}
+     * @private
+     */
+    private pointerCoordinate_;
+    /**
+     * Coordinate of the last pointer move in the view projection.
      * @type {import("../coordinate.js").Coordinate}
      * @private
      */
@@ -316,12 +420,6 @@ declare class Modify extends PointerInteraction {
      */
     private featuresBeingModified_;
     /**
-     * Segment RTree for each layer
-     * @type {RBush<SegmentData>}
-     * @private
-     */
-    private rBush_;
-    /**
      * @type {number}
      * @private
      */
@@ -331,13 +429,6 @@ declare class Modify extends PointerInteraction {
      * @private
      */
     private snappedToVertex_;
-    /**
-     * Indicate whether the interaction is currently changing a feature's
-     * coordinates.
-     * @type {boolean}
-     * @private
-     */
-    private changingFeature_;
     /**
      * @type {Array<DragSegment>}
      * @private
@@ -349,12 +440,6 @@ declare class Modify extends PointerInteraction {
      * @private
      */
     private overlay_;
-    /**
-     * @const
-     * @private
-     * @type {!Object<string, function(Feature, import("../geom/Geometry.js").default): void>}
-     */
-    private SEGMENT_WRITERS_;
     /**
      * @type {VectorSource|null}
      * @private
@@ -386,12 +471,6 @@ declare class Modify extends PointerInteraction {
      */
     private hitDetection_;
     /**
-     * Useful for performance optimization
-     * @private
-     * @type boolean
-     */
-    private filterFunctionWasSupplied_;
-    /**
      * @private
      * @type {FilterFunction}
      */
@@ -401,22 +480,18 @@ declare class Modify extends PointerInteraction {
      * @type {function(import("../coordinate.js").Coordinate, import("../coordinate.js").Coordinate): boolean}
      */
     private coordinatesEqual_;
-    /** @type {Collection<Feature>} */
-    featuresCollection_: Collection<Feature>;
     /**
-     * Internal features array.  When adding or removing features, be sure to use
-     * addFeature_()/removeFeature_() so that the segment index is adjusted.
-     * @type {Array<Feature>}
+     * @type {Collection<Feature>|null}
      * @private
      */
-    private features_;
+    private featuresCollection_;
     /**
      * @type {import("../MapBrowserEvent.js").default|null}
      * @private
      */
     private lastPointerEvent_;
     /**
-     * Delta (x, y in map units) between matched rtree vertex and pointer vertex.
+     * Delta (x, y in the view projection) between matched vertex and pointer vertex.
      * @type {Array<number>}
      * @private
      */
@@ -433,29 +508,46 @@ declare class Modify extends PointerInteraction {
      */
     setTrace(trace: boolean | import("../events/condition.js").Condition): void;
     /**
-     * Called when a feature is added to the internal features collection
+     * @return {import("../proj/Projection.js").default} View projection.
+     * @private
+     */
+    private getViewProjection_;
+    /**
+     * The features that may be modified and whose extent intersects the extent.
+     * @param {import("../extent.js").Extent} extent Extent.
+     * @return {Array<Feature>} Features.
+     * @private
+     */
+    private getFeaturesInExtent_;
+    /**
+     * @param {import("../Feature.js").FeatureLike} feature Feature.
+     * @return {boolean} The feature may be modified.
+     * @private
+     */
+    private isModifiable_;
+    /**
+     * The segments of modifiable features close to a coordinate.
+     * @param {import("../coordinate.js").Coordinate} coordinate Coordinate in the view projection.
+     * @return {Array<SegmentData>} Segments.
+     * @private
+     */
+    private getSegmentsAtCoordinate_;
+    /**
+     * Updates the vertex after features were added or removed.
+     * @private
+     */
+    private handleFeaturesChange_;
+    /**
      * @param {Feature} feature Feature.
      * @private
      */
-    private addFeature_;
+    private handleFeatureRemove_;
     /**
      * @param {import("../MapBrowserEvent.js").default} evt Map browser event.
      * @param {Array<SegmentData>} segments The segments subject to modification.
      * @private
      */
     private willModifyFeatures_;
-    /**
-     * Removes a feature from the internal features collection and updates internal state
-     * accordingly.
-     * @param {Feature} feature Feature.
-     * @private
-     */
-    private removeFeature_;
-    /**
-     * @param {Feature} feature Feature.
-     * @private
-     */
-    private removeFeatureSegmentData_;
     /**
      * Remove the interaction from its current map and attach it to the new map.
      * Subclasses may set up event handlers to get notified about changes to
@@ -471,82 +563,17 @@ declare class Modify extends PointerInteraction {
      */
     getOverlay(): VectorLayer;
     /**
-     * Common handler for event signaling addition of feature to the supplied features source
-     * or collection.
-     * @param {Feature} feature Feature.
-     */
-    externalAddFeatureHandler_(feature: Feature): void;
-    /**
-     * Common handler for event signaling removal of feature from the supplied features source
-     * or collection.
-     * @param {Feature} feature Feature.
-     */
-    externalRemoveFeatureHandler_(feature: Feature): void;
-    /**
-     * @param {Feature} feature Feature
-     * @param {Point} geometry Geometry.
-     * @private
-     */
-    private writePointGeometry_;
-    /**
-     * @param {Feature} feature Feature
-     * @param {import("../geom/MultiPoint.js").default} geometry Geometry.
-     * @private
-     */
-    private writeMultiPointGeometry_;
-    /**
-     * @param {Feature} feature Feature
-     * @param {import("../geom/LineString.js").default} geometry Geometry.
-     * @private
-     */
-    private writeLineStringGeometry_;
-    /**
-     * @param {Feature} feature Feature
-     * @param {import("../geom/MultiLineString.js").default} geometry Geometry.
-     * @private
-     */
-    private writeMultiLineStringGeometry_;
-    /**
-     * @param {Feature} feature Feature
-     * @param {import("../geom/Polygon.js").default} geometry Geometry.
-     * @private
-     */
-    private writePolygonGeometry_;
-    /**
-     * @param {Feature} feature Feature
-     * @param {import("../geom/MultiPolygon.js").default} geometry Geometry.
-     * @private
-     */
-    private writeMultiPolygonGeometry_;
-    /**
-     * We convert a circle into two segments.  The segment at index
-     * {@link CIRCLE_CENTER_INDEX} is the
-     * circle's center (a point).  The segment at index
-     * {@link CIRCLE_CIRCUMFERENCE_INDEX} is
-     * the circumference, and is not a line segment.
-     *
-     * @param {Feature} feature Feature.
-     * @param {import("../geom/Circle.js").default} geometry Geometry.
-     * @private
-     */
-    private writeCircleGeometry_;
-    /**
-     * @param {Feature} feature Feature
-     * @param {import("../geom/GeometryCollection.js").default} geometry Geometry.
-     * @private
-     */
-    private writeGeometryCollectionGeometry_;
-    /**
-     * @param {import("../coordinate.js").Coordinate} coordinates Coordinates.
+     * @param {import("../coordinate.js").Coordinate} vertex Vertex in the view projection.
      * @param {Array<Feature>} features The features being modified.
      * @param {Array<import("../geom/SimpleGeometry.js").default>} geometries The geometries being modified.
      * @param {boolean} existing The vertex represents an existing vertex.
+     * @param {import("../coordinate.js").Coordinate} [coordinates] Pointer coordinate of the vertex.
      * @return {Feature} Vertex feature.
      * @private
      */
     private createOrUpdateVertexFeature_;
     /**
-     * @param {import("../coordinate.js").Coordinate} pixelCoordinate Pixel coordinate.
+     * @param {import("../coordinate.js").Coordinate} pixelCoordinate Pixel coordinate in the view projection.
      * @return {Array<SegmentData>|undefined} Insert vertices and update drag segments.
      * @private
      */
@@ -592,18 +619,14 @@ declare class Modify extends PointerInteraction {
      */
     private addOrRemoveTracedCoordinates_;
     /**
-     * Tracing splices coordinates into a ring next to the dragged vertex, but only
-     * adjusts the index of the trace segment itself.  The dragged vertex' other
-     * segments in `dragSegments_` reference the same ring, so their stored index
-     * must be shifted too - otherwise the next {@link updateGeometry_} writes the
-     * dragged vertex to the wrong coordinate and scrambles the ring.
-     * @param {SegmentData} traceSegmentData The trace segment (adjusted by the
-     * caller and skipped here).
-     * @param {number} atIndex Segments at or after this coordinate index shift.
-     * @param {number} delta Coordinates added (positive) or removed (negative).
+     * Moves the offsets of the drag segments of a geometry at or after an offset,
+     * after vertices were inserted or removed.
+     * @param {import("../geom/SimpleGeometry.js").default} geometry Geometry.
+     * @param {number} from Offsets at or after this one move.
+     * @param {number} delta Delta.
      * @private
      */
-    private shiftTracedSegmentIndices_;
+    private shiftDragSegments_;
     /**
      * @param {number} fromIndex The start index.
      * @param {number} toIndex The end index.
@@ -618,30 +641,32 @@ declare class Modify extends PointerInteraction {
      */
     private addTracedCoordinates_;
     /**
-     * @param {import('../coordinate.js').Coordinate} vertex Vertex.
+     * @param {import('../coordinate.js').Coordinate} coordinate Pointer coordinate.
      * @param {DragSegment} dragSegment Drag segment.
-     */
-    updateGeometry_(vertex: import("../coordinate.js").Coordinate, dragSegment: DragSegment): void;
-    /**
-     * @param {import("../MapBrowserEvent.js").default} evt Event.
      * @private
      */
-    private handlePointerMove_;
+    private updateGeometry_;
     /**
-     * @param {import("../coordinate.js").Coordinate} pixelCoordinate The pixel Coordinate.
+     * @param {Circle} circle Circle.
+     * @param {number} index Center or circumference.
+     * @param {import('../coordinate.js').Coordinate} vertex Vertex.
+     * @private
+     */
+    private updateCircle_;
+    /**
+     * @param {import("../coordinate.js").Coordinate} pixelCoordinate The pixel coordinate in the view projection.
      * @private
      */
     private handlePointerAtPixel_;
     /**
      * @param {SegmentData} segmentData Segment data.
-     * @param {import("../coordinate.js").Coordinate} vertex Vertex.
+     * @param {import("../coordinate.js").Coordinate} coordinate Pointer coordinate.
      * @return {boolean} A vertex was inserted.
      * @private
      */
     private insertVertex_;
     /**
      * @param {import("../coordinate.js").Coordinate} coordinate The coordinate.
-     * @return {import("../coordinate.js").Coordinate} The updated pointer coordinate.
      * @private
      */
     private updatePointer_;
@@ -686,21 +711,8 @@ declare class Modify extends PointerInteraction {
      * @api
      */
     insertPoint(coordinate?: import("../coordinate.js").Coordinate): boolean;
-    /**
-     * @param {import("../geom/SimpleGeometry.js").default} geometry Geometry.
-     * @param {*} coordinates Coordinates.
-     * @private
-     */
-    private setGeometryCoordinates_;
-    /**
-     * @param {import("../geom/SimpleGeometry.js").default} geometry Geometry.
-     * @param {number} index Index.
-     * @param {Array<number>|undefined} depth Depth.
-     * @param {number} delta Delta (1 or -1).
-     * @private
-     */
-    private updateSegmentIndices_;
 }
+import Circle from '../geom/Circle.js';
 import VectorSource from '../source/Vector.js';
 import PointerInteraction from './Pointer.js';
 import VectorLayer from '../layer/Vector.js';
