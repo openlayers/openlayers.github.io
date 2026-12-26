@@ -9,8 +9,9 @@ export class DragAndDropEvent extends Event {
      * @param {File} file File.
      * @param {Array<import("../Feature.js").default>} [features] Features.
      * @param {import("../proj/Projection.js").default} [projection] Projection.
+     * @param {import("../format/Feature.js").default} [format] Feature format.
      */
-    constructor(type: DragAndDropEventType, file: File, features?: Array<import("../Feature.js").default>, projection?: import("../proj/Projection.js").default);
+    constructor(type: DragAndDropEventType, file: File, features?: Array<import("../Feature.js").default>, projection?: import("../proj/Projection.js").default, format?: import("../format/Feature.js").default);
     /**
      * The features parsed from dropped data.
      * @type {Array<import("../Feature.js").FeatureLike>|undefined}
@@ -29,6 +30,12 @@ export class DragAndDropEvent extends Event {
      * @api
      */
     projection: import("../proj/Projection.js").default | undefined;
+    /**
+     * The format used to read the dropped features.
+     * @type {import("../format/Feature.js").default|undefined}
+     * @api
+     */
+    format: import("../format/Feature.js").default | undefined;
 }
 export default DragAndDrop;
 export type Options = {

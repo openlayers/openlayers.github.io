@@ -96071,8 +96071,9 @@ var DragAndDropEvent = class extends BaseEvent {
 	* @param {File} file File.
 	* @param {Array<import("../Feature.js").default>} [features] Features.
 	* @param {import("../proj/Projection.js").default} [projection] Projection.
+	* @param {import("../format/Feature.js").default} [format] Feature format.
 	*/
-	constructor(type, file, features, projection) {
+	constructor(type, file, features, projection, format) {
 		super(type);
 		/**
 		* The features parsed from dropped data.
@@ -96092,6 +96093,12 @@ var DragAndDropEvent = class extends BaseEvent {
 		* @api
 		*/
 		this.projection = projection;
+		/**
+		* The format used to read the dropped features.
+		* @type {import("../format/Feature.js").default|undefined}
+		* @api
+		*/
+		this.format = format;
 	}
 };
 /***
@@ -96197,7 +96204,7 @@ var DragAndDrop = class extends Interaction {
 					this.source_.clear();
 					this.source_.addFeatures(features);
 				}
-				this.dispatchEvent(new DragAndDropEvent(DragAndDropEventType.ADD_FEATURES, file, features, projection));
+				this.dispatchEvent(new DragAndDropEvent(DragAndDropEventType.ADD_FEATURES, file, features, projection, format));
 				break;
 			}
 		}
