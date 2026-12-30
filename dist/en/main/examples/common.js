@@ -26131,7 +26131,7 @@ var CanvasTileLayerRenderer = class extends CanvasLayerRenderer {
 			if (tileState !== TileState_default.ERROR) this.renderComplete = false;
 			if (this.findStaleTile_(tileCoord, tilesByZ)) {
 				removeTileFromLookup(tilesByZ, tile, z);
-				frameState.animate = true;
+				if (tileState !== TileState_default.ERROR) frameState.animate = true;
 				continue;
 			}
 			if (this.findAltTiles_(tileGrid, tileCoord, z + 1, tilesByZ)) continue;
@@ -51553,7 +51553,7 @@ var WebGLBaseTileLayerRenderer = class extends WebGLLayerRenderer {
 				if (this.findStaleTile_(tileCoord, tileRepresentationLookup)) {
 					delete alphaLookup[tileCoordKey];
 					removeTileRepresentationFromLookup(tileRepresentationLookup, tileRepresentation, z);
-					frameState.animate = true;
+					if (tile.getState() !== TileState_default.ERROR) frameState.animate = true;
 					continue;
 				}
 				if (this.findAltTiles_(tileGrid, tileCoord, z + 1, tileRepresentationLookup)) continue;
