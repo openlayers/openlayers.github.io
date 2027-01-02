@@ -73,6 +73,7 @@ export type Options = {
     /**
      * Deprecated.  Use an ImageTile source and provide a function
      * for the url option instead.
+     * To use `tileUrlFunction`, omit `url` and `urls`. Either option overrides the function.
      */
     tileUrlFunction?: import("../Tile.js").UrlFunction | undefined;
     /**
@@ -138,6 +139,7 @@ import ImageTile from '../ImageTile.js';
  * should be set to `2`.
  * @property {import("../Tile.js").UrlFunction} [tileUrlFunction] Deprecated.  Use an ImageTile source and provide a function
  * for the url option instead.
+ * To use `tileUrlFunction`, omit `url` and `urls`. Either option overrides the function.
  * @property {string} [url] URL template. Must include `{x}`, `{y}` or `{-y}`, and `{z}` placeholders.
  * A `{?-?}` template pattern, for example `subdomain{a-f}.domain.com`, may be
  * used instead of defining each one separately in the `urls` option.
